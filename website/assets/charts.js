@@ -115,4 +115,34 @@ CH.trend=(svg,m,ser)=>{
   CH.tipShow(e,`${M.ttime(p.t)}  ${N.f2(p.S)}  Call ${N.f0(p.cw)}  Put ${N.f0(p.pw)}  Flip ${p.flip?N.f0(p.flip):'—'}  GEX ${(p.tot/1e9).toFixed(2)}bn`)};
  svg.onpointerleave=()=>{CH.tipHide();const xh=svg.querySelector('.xh');if(xh)xh.setAttribute('visibility','hidden')};
 };
+
+/* live gamma by strike: smooth area of net dealer GEX ($M per 1%) with the price (ATM) marker */
+CH.gline=(svg,rows,S,step)=>{
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||!rows.length)return;
+ const pad={l:46,r:12,t:18,b:26},iw=W-pad.l-pad.r,ih=H-pad.t-pad.b;
+ const xs=rows.map(r=>r.K),ys=rows.map(r=>r.net/1e6),x0=xs[0],x1=xs[xs.length-1];
+ let ymax=Math.max(...ys,0),ymin=Math.min(...ys,0);const span=(ymax-ymin)||1;ymax+=span*.1;ymin-=span*.06;
+ const x=v=>pad.l+(v-x0)/((x1-x0)||1)*iw,y=v=>pad.t+(ymax-v)/(ymax-ymin)*ih;
+ const fm=v=>{const a=Math.abs(v);return (v<0?'−':'')+(a>=1000?(a/1000).toFixed(a>=10000?0:1)+'B':a.toFixed(a>=10?0:1)+'M')};
+ let g='';const ticks=5;
+ for(let i=0;i<=ticks;i++){const v=ymin+(ymax-ymin)*i/ticks;g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" opacity=".7"/><text x="${pad.l-6}" y="${y(v)+4}" font-size="10" text-anchor="end" fill="var(--dim)">${fm(v)}</text>`}
+ const every=Math.max(1,Math.ceil(rows.length/(W/46)));
+ rows.forEach((r,i)=>{if(i%every)return;g+=`<line x1="${x(r.K)}" x2="${x(r.K)}" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--line)" opacity=".35"/><text x="${x(r.K)}" y="${H-8}" font-size="10" text-anchor="middle" fill="var(--dim)">${N.f0(r.K)}</text>`});
+ const P=rows.map(r=>[x(r.K),y(r.net/1e6)]);
+ let d=`M${P[0][0]},${P[0][1]}`;for(let i=0;i<P.length-1;i++){const p0=P[i-1]||P[i],p1=P[i],p2=P[i+1],p3=P[i+2]||p2;
+  d+=`C${p1[0]+(p2[0]-p0[0])/6},${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6},${p2[1]-(p3[1]-p1[1])/6} ${p2[0]},${p2[1]}`}
+ const y0=y(0),area=`${d}L${P[P.length-1][0]},${y0}L${P[0][0]},${y0}Z`;
+ g+=`<defs><linearGradient id="glU" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--up)" stop-opacity=".45"/><stop offset="1" stop-color="var(--up)" stop-opacity=".02"/></linearGradient>
+  <clipPath id="glA"><rect x="0" y="0" width="${W}" height="${y0}"/></clipPath><clipPath id="glB"><rect x="0" y="${y0}" width="${W}" height="${H}"/></clipPath></defs>`;
+ g+=`<path d="${area}" fill="url(#glU)" clip-path="url(#glA)"/><path d="${area}" fill="var(--dn)" opacity=".25" clip-path="url(#glB)"/>`;
+ g+=`<path d="${d}" fill="none" stroke="var(--up)" stroke-width="2" clip-path="url(#glA)"/><path d="${d}" fill="none" stroke="var(--dn)" stroke-width="2" clip-path="url(#glB)"/>`;
+ g+=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y0}" y2="${y0}" stroke="var(--dim)" stroke-dasharray="3 3"/>`;
+ if(S>=x0&&S<=x1){const xa=x(S);g+=`<line x1="${xa}" x2="${xa}" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--gold)" stroke-width="1.5"/><text x="${xa}" y="${pad.t-5}" font-size="11" text-anchor="middle" fill="var(--gold)" font-weight="700">ATM ${N.f0(S)}</text>`}
+ g+=`<circle class="gdot" r="4" fill="var(--ink)" visibility="hidden"/>`;
+ svg.innerHTML=g;
+ svg.onpointermove=e=>{const b=svg.getBoundingClientRect(),mx=e.clientX-b.left;let i=Math.round((mx-pad.l)/iw*(rows.length-1));i=Math.max(0,Math.min(rows.length-1,i));
+  const r=rows[i],c=svg.querySelector('.gdot');c.setAttribute('cx',x(r.K));c.setAttribute('cy',y(r.net/1e6));c.setAttribute('visibility','visible');
+  CH.tipShow(e,`${N.f0(r.K)}  ·  net ${fm(r.net/1e6)}  ·  call ${fm(r.c/1e6)}  ·  put ${fm(r.p/1e6)}`)};
+ svg.onpointerleave=()=>{CH.tipHide();const c=svg.querySelector('.gdot');if(c)c.setAttribute('visibility','hidden')};
+};
 })();

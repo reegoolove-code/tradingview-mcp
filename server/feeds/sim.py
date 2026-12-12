@@ -5,12 +5,13 @@ import random
 import time
 from datetime import timedelta
 
+from .. import gex
 from ..config import Underlying
 from ..state import Market, UState, ny_now, minute_index
 
 P0 = {"SPX": 6874.35, "NDX": 24810.4, "SPY": 686.1}
 VOL = {"SPX": 0.75, "NDX": 3.1, "SPY": 0.075}
-MACRO0 = {"VIX": (15.8, 16.4), "NDX": (24810.4, 24706.9), "RUT": (2512.7, 2517.2), "DXY": (98.62, 98.73),
+MACRO0 = {"VIX": (15.8, 16.4), "SPY": (686.1, 683.9), "NDX": (24810.4, 24706.9), "RUT": (2512.7, 2517.2), "DXY": (98.62, 98.73),
           "GOLD": (4385.2, 4370.1), "WTI": (61.84, 62.3), "US10Y": (4.08, 4.06)}
 
 
@@ -24,7 +25,12 @@ def _chain(u: Underlying, center: float, rng: random.Random, vix: float):
         p = rb * (400 + rng.random() * 500) * (1 + 2.9 * math.exp(-(((k - (c0 - u.big * 1.5)) / (u.big * 1.8)) ** 2)))
         base = vix / 100
         iv = min(base * 2.6, max(base * 0.6, base * (1 + 3.2 * (center - k) / center)))
-        out[k] = {"K": k, "c": round(c), "p": round(p), "ivc": iv, "ivp": iv}
+        T = 3 / 365
+        mc, mp = gex.bs_price(center, k, T, iv, True), gex.bs_price(center, k, T, iv, False)
+        near = math.exp(-(((k - center) / (u.big * 1.2)) ** 2))
+        out[k] = {"K": k, "c": round(c), "p": round(p), "ivc": iv, "ivp": iv,
+                  "vc": round(c * (0.2 + 1.2 * near) * rng.random()), "vp": round(p * (0.2 + 1.2 * near) * rng.random()),
+                  "mc": round(mc, 2), "mp": round(mp, 2)}
         k += u.step
     return out
 

@@ -49,7 +49,7 @@ class Settings:
     strike_range_pct: float = field(default_factory=lambda: float(os.getenv("STRIKE_RANGE_PCT", "1.5")))
     volume_proxy: str = field(default_factory=lambda: os.getenv("VOLUME_PROXY", "SPY"))
     macro: tuple = field(default_factory=lambda: tuple(
-        s.strip() for s in os.getenv("MACRO", "VIX,NDX,RUT").split(",") if s.strip()))
+        s.strip() for s in os.getenv("MACRO", "VIX,SPY,WTI,GOLD,NDX,RUT").split(",") if s.strip()))
     large_trade_min: float = field(default_factory=lambda: float(os.getenv("LARGE_TRADE_MIN", "250000")))
     free_delay_min: int = field(default_factory=lambda: int(os.getenv("FREE_DELAY_MIN", "15")))
     site_private: bool = field(default_factory=lambda: _bool("SITE_PRIVATE", True))

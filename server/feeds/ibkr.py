@@ -18,7 +18,7 @@ import math
 import time
 from datetime import datetime
 
-from ib_async import IB, Index, Option, Stock
+from ib_async import IB, ContFuture, Future, Index, Option, Stock
 
 from ..config import Underlying
 from ..news import news
@@ -31,6 +31,9 @@ MACRO_CONTRACTS = {
     "NDX": lambda: Index("NDX", "NASDAQ"),
     "RUT": lambda: Index("RUT", "RUSSELL"),
     "SPX": lambda: Index("SPX", "CBOE"),
+    "SPY": lambda: Stock("SPY", "SMART", "USD"),
+    "WTI": lambda: ContFuture("CL", "NYMEX"),
+    "GOLD": lambda: ContFuture("GC", "COMEX"),
 }
 
 
@@ -83,8 +86,15 @@ class Feed:
         for s in set(self.macro_syms) | {"VIX"}:
             if s in MACRO_CONTRACTS:
                 c = MACRO_CONTRACTS[s]()
-                if await ib.qualifyContractsAsync(c):
+                try:
+                    if not await ib.qualifyContractsAsync(c):
+                        continue
+                    if isinstance(c, ContFuture):     # quotes need the actual front-month contract
+                        c = Future(conId=c.conId, exchange=c.exchange)
+                        await ib.qualifyContractsAsync(c)
                     self.macro[s] = ib.reqMktData(c, "", False, False)
+                except Exception as e:
+                    log.warning("macro %s unavailable: %s", s, e)
         for u in self.unds:
             await self.setup_underlying(u)
         try:                                           # news providers on this IBKR account
@@ -191,6 +201,13 @@ class Feed:
                 if iv:
                     row["ivc" if right == "C" else "ivp"] = iv
                 vol = _num(t.volume)
+                side = "c" if right == "C" else "p"
+                if vol is not None:
+                    row["v" + side] = vol
+                bid, ask = _num(t.bid), _num(t.ask)
+                mid = (bid + ask) / 2 if bid and ask and ask >= bid > 0 else _price(t)
+                if mid:
+                    row["m" + side] = mid
                 if vol is not None:
                     if last_vol is not None and vol > last_vol:
                         self._print(st, d["expiry"], K, right, t, vol - last_vol, S)

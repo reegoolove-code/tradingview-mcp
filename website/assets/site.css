@@ -115,4 +115,4 @@ html.live .demo,html.live .simnote{display:none!important}
 .delaybar{background:rgba(224,179,65,.12);color:var(--gold);text-align:center;font-size:14px;padding:6px 12px;border-bottom:1px solid rgba(224,179,65,.3)}
 .hdr-user{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);white-space:nowrap}
 .hdr-user>*{flex-shrink:0}.hu-src{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink);font-size:14px}
-@media(max-width:1180px){.hu-name{display:none}}
+@media(max-width:1440px){.hu-name{display:none}}

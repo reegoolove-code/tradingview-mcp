@@ -23,9 +23,10 @@ function make(sym){
  for(let k=center-C.big*8;k<=center+C.big*8;k+=C.step)strikes.push(k);
  const oi=strikes.map(K=>{const rb=(K%C.big===0?3:K%(C.big/2)===0?1.6:1);
   const c=rb*(400+r()*500)*(1+2.6*Math.exp(-(((K-(center+C.big*1.5))/(C.big*1.6))**2)));
-  const pu=rb*(400+r()*500)*(1+2.9*Math.exp(-(((K-(center-C.big*1.5))/(C.big*1.8))**2)));return {K,c,p:pu}});
+  const pu=rb*(400+r()*500)*(1+2.9*Math.exp(-(((K-(center-C.big*1.5))/(C.big*1.8))**2)));
+  const near=Math.exp(-(((K-C.p0)/(C.big*1.2))**2));return {K,c,p:pu,vc:Math.round(c*(0.2+1.2*near)*r()),vp:Math.round(pu*(0.2+1.2*near)*r())}});
  const m={sym,C,bars,prev,oi,vix:15.8+gauss(r)*0.6,vixPrev:16.4,r,
-  macro:[['VIX',15.8,16.4],['DXY',98.62,98.73],['GOLD',4385.2,4370.1],['WTI',61.84,62.3],['US10Y',4.08,4.06],['ES1!',6905.8,6873.1],['NDX',24810.4,24706.9],['RUT',2512.7,2517.2]].map(([s,v,pv])=>({s,v:v*(1+gauss(r)*0.002),pv}))};
+  macro:[['VIX',15.8,16.4],['SPY',686.1,683.9],['DXY',98.62,98.73],['GOLD',4385.2,4370.1],['WTI',61.84,62.3],['US10Y',4.08,4.06],['ES1!',6905.8,6873.1],['NDX',24810.4,24706.9],['RUT',2512.7,2517.2]].map(([s,v,pv])=>({s,v:v*(1+gauss(r)*0.002),pv}))};
  return m;
 }
 const cache={};
@@ -38,6 +39,10 @@ MKT.Tm=m=>m.tYears||MKT.T();
 MKT.iv=(m,K,S)=>{if(m.live){const o=m.oi.find(x=>x.K===K);const v=o&&((o.ivc&&o.ivp)?(o.ivc+o.ivp)/2:(o.ivc||o.ivp));if(v)return v}const b=m.vix/100;return Math.min(b*2.6,Math.max(b*0.6,b*(1+3.2*(S-K)/S)))};
 /* per-strike dealer GEX in $ per 1% move. Dealers long calls / short puts convention */
 MKT.byStrike=(m,S=MKT.last(m),T=MKT.Tm(m))=>m.oi.map(o=>{const iv=MKT.iv(m,o.K,S),ic=m.live&&o.ivc?o.ivc:iv,ip=m.live&&o.ivp?o.ivp:iv;const gc=o.c&&ic?bsGamma(S,o.K,T,ic)*o.c*100*S*S*0.01:0,gp=o.p&&ip?bsGamma(S,o.K,T,ip)*o.p*100*S*S*0.01:0;return {K:o.K,c:gc,p:-gp,net:gc-gp}});
+const ncdf=x=>{const t=1/(1+0.2316419*Math.abs(x)),d=0.3989423*Math.exp(-x*x/2);const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274))));return x>0?1-p:p};
+MKT.ncdf=ncdf;
+MKT.optPrice=(m,o,call,S=MKT.last(m),T=MKT.Tm(m))=>{const mid=call?o.mc:o.mp;if(mid)return mid;const v=MKT.iv(m,o.K,S),st=v*Math.sqrt(T);if(!(st>0))return Math.max(0,call?S-o.K:o.K-S);
+ const d1=(Math.log(S/o.K)+0.5*st*st)/st,d2=d1-st;return call?S*ncdf(d1)-o.K*ncdf(d2):o.K*ncdf(-d2)-S*ncdf(-d1)};
 MKT.total=(m,S,T)=>MKT.byStrike(m,S,T).reduce((a,b)=>a+b.net,0);
 MKT.profile=(m,T=MKT.Tm(m))=>{const S0=MKT.last(m),C=m.C,pts=[];const span=C.big*4;
  for(let s=S0-span;s<=S0+span;s+=span/60)pts.push([s,MKT.total(m,s,T)]);

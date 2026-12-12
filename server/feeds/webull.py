@@ -323,6 +323,10 @@ class Feed:
                 elif self.oi_missing and vol:
                     row[side] = vol                    # fallback weight, flagged in the status line
                 mid = _mid(q)
+                if vol is not None:
+                    row["v" + side] = vol
+                if mid:
+                    row["m" + side] = mid
                 iv = _iv(q) or gex.implied_vol(mid, S, K, T, right == "C")
                 if iv:
                     row["iv" + side] = iv
@@ -387,7 +391,8 @@ def apply(market: Market, line: str):
         st = market.u.get(sym) or UState(sym, float(u["step"]), float(u["big"]), str(u["name"]))
         st.prev, st.expiry = float(u.get("prev") or 0), str(u.get("expiry") or "")
         st.bars = [Bar(int(b[0]), *map(float, b[1:6])) for b in u.get("bars", [])]
-        st.chain = {float(o["K"]): {k: float(o.get(k) or 0) for k in ("K", "c", "p", "ivc", "ivp")} for o in u.get("chain", [])}
+        st.chain = {float(o["K"]): {k: float(o.get(k) or 0) for k in ("K", "c", "p", "ivc", "ivp", "vc", "vp", "mc", "mp")}
+                    for o in u.get("chain", [])}
         st.trades = deque(u.get("trades", []), maxlen=200)
         st.updated = time.time()
         market.u[sym] = st
