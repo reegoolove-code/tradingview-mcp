@@ -34,11 +34,12 @@ const MKT=window.MKT={SYM,bsGamma,get:sym=>cache[sym]||(cache[sym]=make(sym))};
 MKT.last=m=>m.bars[m.bars.length-1].c;
 /* years to the 4:00 pm ET expiry (0DTE); next day if closed */
 MKT.T=()=>{const s=N.session();const left=s.open?Math.max(5,s.close-s.mins):390;return left/(365*1440)+(s.open?0:0.6/365)};
-MKT.iv=(m,K,S)=>{const b=m.vix/100;return Math.min(b*2.6,Math.max(b*0.6,b*(1+3.2*(S-K)/S)))};
+MKT.Tm=m=>m.tYears||MKT.T();
+MKT.iv=(m,K,S)=>{if(m.live){const o=m.oi.find(x=>x.K===K);const v=o&&((o.ivc&&o.ivp)?(o.ivc+o.ivp)/2:(o.ivc||o.ivp));if(v)return v}const b=m.vix/100;return Math.min(b*2.6,Math.max(b*0.6,b*(1+3.2*(S-K)/S)))};
 /* per-strike dealer GEX in $ per 1% move. Dealers long calls / short puts convention */
-MKT.byStrike=(m,S=MKT.last(m),T=MKT.T())=>m.oi.map(o=>{const gc=bsGamma(S,o.K,T,MKT.iv(m,o.K,S))*o.c*100*S*S*0.01,gp=bsGamma(S,o.K,T,MKT.iv(m,o.K,S))*o.p*100*S*S*0.01;return {K:o.K,c:gc,p:-gp,net:gc-gp}});
+MKT.byStrike=(m,S=MKT.last(m),T=MKT.Tm(m))=>m.oi.map(o=>{const iv=MKT.iv(m,o.K,S),ic=m.live&&o.ivc?o.ivc:iv,ip=m.live&&o.ivp?o.ivp:iv;const gc=o.c&&ic?bsGamma(S,o.K,T,ic)*o.c*100*S*S*0.01:0,gp=o.p&&ip?bsGamma(S,o.K,T,ip)*o.p*100*S*S*0.01:0;return {K:o.K,c:gc,p:-gp,net:gc-gp}});
 MKT.total=(m,S,T)=>MKT.byStrike(m,S,T).reduce((a,b)=>a+b.net,0);
-MKT.profile=(m,T=MKT.T())=>{const S0=MKT.last(m),C=m.C,pts=[];const span=C.big*4;
+MKT.profile=(m,T=MKT.Tm(m))=>{const S0=MKT.last(m),C=m.C,pts=[];const span=C.big*4;
  for(let s=S0-span;s<=S0+span;s+=span/60)pts.push([s,MKT.total(m,s,T)]);
  let flip=null;for(let i=1;i<pts.length;i++){if(Math.sign(pts[i][1])!==Math.sign(pts[i-1][1])){const [x0,y0]=pts[i-1],[x1,y1]=pts[i];const f=x0+(x1-x0)*(-y0/(y1-y0));if(flip===null||Math.abs(f-S0)<Math.abs(flip-S0))flip=f}}
  return {pts,flip}};
@@ -53,7 +54,7 @@ MKT.levels=m=>{const S=MKT.last(m),bs=MKT.byStrike(m,S);const cw=bs.reduce((a,b)
  return {S,call:cw.K,put:pw.K,flip:pr.flip??S,net,vw,vwap:vw[vw.length-1],rows,poc:poc[0],vah:rows[hi][0],val:rows[lo][0],em,
   hi:Math.max(...m.bars.map(b=>b.h)),lo:Math.min(...m.bars.map(b=>b.l))}};
 /* one live tick: called about once a second by pages */
-MKT.tick=m=>{const b=m.bars[m.bars.length-1];if(!N.session().open&&Math.random()<0.6)return;const C=m.C;
+MKT.tick=m=>{if(m.live)return;const b=m.bars[m.bars.length-1];if(!N.session().open&&Math.random()<0.6)return;const C=m.C;
  if(Math.random()<1/45&&m.bars.length<390){m.bars.push({t:b.t+1,o:b.c,h:b.c,l:b.c,c:b.c,v:300})}
  const cur=m.bars[m.bars.length-1];cur.c+=gauss(Math.random)*C.vol*0.5;cur.h=Math.max(cur.h,cur.c);cur.l=Math.min(cur.l,cur.c);cur.v+=60+Math.random()*120;
  m.vix=Math.max(9,m.vix+gauss(Math.random)*0.015);m.macro.forEach(q=>q.v*=1+gauss(Math.random)*0.00012);m.macro[0].v=m.vix};
@@ -64,6 +65,28 @@ MKT.trade=(m,when=new Date())=>{const S=MKT.last(m),C=m.C,r=Math.random;const ca
  const exp=r()<0.7?'0DTE':r()<0.6?'1DTE':'Weekly';const bull=(call&&buy)||(!call&&!buy);
  return {time:when,call,K,itm,buy,size,prem,notional:prem*size*100,exp,bull}};
 MKT.tapeHTML=m=>{const S=MKT.last(m),ch=(S/m.prev-1)*100;const items=[[m.sym,S,ch]].concat(m.macro.map(q=>[q.s,q.v,(q.v/q.pv-1)*100]));
- const h=items.map(([s,v,c])=>`<span><b>${s}</b>${N.f2(v)}<em class="${c>=0?'up':'dn'}">${c>=0?'▲':'▼'} ${Math.abs(c).toFixed(2)}%</em></span>`).join('');return h+h};
+ const h=items.map(([s,v,c])=>`<span><b>${N.esc(s)}</b>${N.f2(v)}<em class="${c>=0?'up':'dn'}">${c>=0?'▲':'▼'} ${Math.abs(c).toFixed(2)}%</em></span>`).join('');return h+h};
+/* ---- live server (Interactive Brokers) ----
+   When the site is served by server/app.py, /api/state answers and the pages use real data.
+   Anywhere else (for example the claude.ai preview) it fails and the labelled simulation runs. */
+const fromServer=(j,into)=>{const m=into||{};Object.assign(m,{sym:j.sym,C:j.C,bars:j.bars,prev:j.prev||j.bars[0]?.o||0,oi:j.oi,vix:j.vix,vixPrev:j.vixPrev,
+ macro:j.macro.filter(q=>q.s!==j.sym),tYears:j.tYears,expiry:j.expiry,live:true,delayed:!!j.delayed,delayMin:j.delayMin||0,
+ trades:(j.trades||[]).map(t=>Object.assign({},t,{time:new Date(t.time)}))});return m};
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+MKT.live=false;MKT.liveSyms=[];MKT.server=false;
+MKT.ready=(async()=>{
+ if(!/^https?:$/.test(location.protocol))return;
+ try{
+  const st=await withTimeout(fetch('api/status',{credentials:'same-origin',cache:'no-store'}),2500);
+  if(!st.ok)return;const s=await st.json();MKT.server=true;if(!s.access)return;
+  for(const sym of s.symbols||[]){const r=await withTimeout(fetch('api/state?sym='+sym,{credentials:'same-origin',cache:'no-store'}),4000);
+   if(!r.ok)continue;const j=await r.json();if(j.waiting||!j.bars||!j.bars.length){MKT.waiting=j.delayMin||true;continue}
+   cache[sym]=fromServer(j);MKT.liveSyms.push(sym);
+   const ws=new WebSocket(new URL('ws',location.href).href.replace(/^http/,'ws'));
+   ws.onopen=()=>ws.send(JSON.stringify({sym}));ws.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.bars&&d.bars.length)fromServer(d,cache[sym])}catch(_){}}}
+  if(MKT.liveSyms.length){MKT.live=true;document.documentElement.classList.add('live');
+   const m=cache[MKT.liveSyms[0]];if(m.delayed){const b=document.createElement('div');b.className='delaybar';b.innerHTML=N.L(`عرض متأخر ${m.delayMin} دقيقة. اشترك للبيانات اللحظية.`,`Delayed ${m.delayMin} minutes. Subscribe for real-time data.`);document.getElementById('hdr')?.after(b)}}
+ }catch(e){}
+})();
 MKT.ttime=t=>{const hh=9+Math.floor((30+t)/60),mm=(30+t)%60;return `${hh}:${String(mm).padStart(2,'0')}`};
 })();

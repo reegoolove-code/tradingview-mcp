@@ -61,7 +61,7 @@
    <svg id="chart" class="chart" role="img" aria-label="SPX intraday chart with gamma levels"></svg>
   </div>
  </div>
- <div class="wrap"><p class="note"><span class="ar">بيانات مُحاكاة لعرض المنصة، والحسابات (الجاما، الانقلاب، VWAP، منطقة القيمة) حقيقية عليها.</span><span class="en">Simulated data for this demo; the maths on it (gamma, flip, VWAP, value area) is real.</span></p></div>
+ <div class="wrap simnote"><p class="note"><span class="ar">بيانات مُحاكاة لعرض المنصة، والحسابات (الجاما، الانقلاب، VWAP، منطقة القيمة) حقيقية عليها.</span><span class="en">Simulated data for this demo; the maths on it (gamma, flip, VWAP, value area) is real.</span></p></div>
 </section>
 
 <div class="wrap"><div class="kpis" id="kpis"></div></div>
@@ -114,7 +114,7 @@
 <footer id="ftr"></footer>
 <script src="assets/site.js"></script><script src="assets/market.js"></script><script src="assets/charts.js"></script>
 <script>
-{
+MKT.ready.then(()=>{
 const $=s=>document.querySelector(s),{L,f2,f0,sg}=N;
 const m=MKT.get('SPX');
 const ICON={
@@ -162,7 +162,7 @@ $('#jf').addEventListener('submit',e=>{e.preventDefault();$('#jok').innerHTML=L(
 
 plans();drawTools();head();
 let n=0;setInterval(()=>{MKT.tick(m);head();if(++n%10===0)drawTools()},1000);
-}
+});
 </script>
 </body>
 </html>

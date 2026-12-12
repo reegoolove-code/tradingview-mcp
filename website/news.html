@@ -56,7 +56,7 @@ main{padding-bottom:48px}
 <footer id="ftr"></footer>
 <script src="assets/site.js"></script><script src="assets/market.js"></script>
 <script>
-{
+MKT.ready.then(()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{L,esc}=N;
 /* day offset (0=Mon..4=Fri), ET time, impact, type, name ar/en, forecast, previous, unit, what it is, effects if HIGHER than forecast [spx,gold,usd,oil] (+1 up / -1 down / 0 little) */
 const EV=[
@@ -106,7 +106,7 @@ $$('#imp button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;imps.has(i)?imp
 $$('#typ button').forEach(b=>b.onclick=()=>{type=b.dataset.t;$$('#typ button').forEach(o=>o.setAttribute('aria-pressed',o===b));list()});
 const m=MKT.get('SPX');
 days();list();next();document.getElementById('tape').innerHTML=MKT.tapeHTML(m);setInterval(next,1000);
-}
+});
 </script>
 </body>
 </html>

@@ -55,10 +55,15 @@ if(hdr){hdr.innerHTML=`<div class="wrap nav">${brand}
  const tick=()=>{const s=N.session();const el=document.getElementById('mkt');el.classList.toggle('open',s.open);
   document.getElementById('mktt').innerHTML=(s.open?N.L('السوق مفتوح','Market open'):N.L('السوق مغلق','Market closed'))+` · <span class="ltr">NY ${N.clock('America/New_York').slice(0,5)}</span>`};
  tick();setInterval(tick,1000);
+ if(/^https?:$/.test(location.protocol))fetch('api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.user)return;N.user=d.user;
+  hdr.querySelectorAll('.hact a.btn').forEach(a=>a.remove());const w=document.createElement('span');w.className='hdr-user';
+  w.innerHTML=`<span>${N.esc(d.user.name)} · ${N.esc(d.user.plan)}${d.user.admin?' · admin':''}</span><button class="ib" id="logout">${N.L('خروج','Sign out')}</button>`;
+  hdr.querySelector('.hact').insertBefore(w,document.getElementById('menu'));
+  document.getElementById('logout').onclick=()=>fetch('api/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'}).then(()=>location.href='account.html')}).catch(()=>{});
 }
 const ftr=document.getElementById('ftr');
 if(ftr){const col=(t,items)=>`<div><h4>${t}</h4><ul>${items.map(([h,a,e])=>`<li><a href="${h}">${N.L(a,e)}</a></li>`).join('')}</ul></div>`;
  ftr.innerHTML=`<div class="wrap"><div class="fg"><div>${brand}<p class="mute" style="margin-top:12px">${N.L('منصة عربية لتحليل مؤشر S&amp;P 500 عبر الجاما وتدفّق الخيارات والسيولة.','An Arabic-first platform for reading the S&amp;P 500 through gamma, options flow and liquidity.')}</p></div>
  ${col(N.L('الأدوات','Tools'),NAV.slice(1,4))}${col(N.L('السوق','Market'),NAV.slice(4,6).concat([NAV[6]]))}${col(N.L('الحساب','Account'),[['account.html','الدخول وإنشاء حساب','Sign in and join'],['index.html#plans','الاشتراكات','Plans'],['contact.html','تواصل معنا','Contact us']])}</div>
- <p class="disc">${N.L('إخلاء مسؤولية: المحتوى لأغراض تعليمية واسترشادية فقط وليس توصية بالشراء أو البيع. تداول الخيارات والعقود الآجلة عالي المخاطر. البيانات في هذا العرض مُحاكاة.','Disclaimer: content is for education and guidance only and is not a recommendation to buy or sell. Options and futures trading is high risk. Data in this demo is simulated.')} · © <span class="ltr">${new Date().getFullYear()}</span> Nabd SPX</p></div>`}
+ <p class="disc">${N.L('إخلاء مسؤولية: المحتوى لأغراض تعليمية واسترشادية فقط وليس توصية بالشراء أو البيع. تداول الخيارات والعقود الآجلة عالي المخاطر.','Disclaimer: content is for education and guidance only and is not a recommendation to buy or sell. Options and futures trading is high risk.')}<span class="simnote"> ${N.L('البيانات في هذا العرض مُحاكاة.','Data in this demo is simulated.')}</span> · © <span class="ltr">${new Date().getFullYear()}</span> Nabd SPX</p></div>`}
 })();

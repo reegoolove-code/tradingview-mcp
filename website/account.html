@@ -68,12 +68,15 @@ form{display:grid;gap:14px;margin-top:18px}
 <footer id="ftr"></footer>
 <script src="assets/site.js"></script><script src="assets/market.js"></script>
 <script>
-{
+MKT.ready.then(()=>{
 const $=s=>document.querySelector(s),{L}=N;
+const api=(u,b)=>fetch(u,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>[r.ok,await r.json().catch(()=>({}))]).catch(()=>[false,{}]);
 const tab=up=>{$('#fUp').hidden=!up;$('#fIn').hidden=up;$('#tUp').setAttribute('aria-pressed',up);$('#tIn').setAttribute('aria-pressed',!up);$('#ok').textContent='';
  $('#ttl').innerHTML=up?L('أنشئ حسابك المجاني','Create your free account'):L('أهلاً بعودتك','Welcome back')};
 $('#tIn').onclick=()=>{history.replaceState(null,'',' ');tab(false)};$('#tUp').onclick=()=>{location.hash='join'};
 addEventListener('hashchange',()=>tab(location.hash==='#join'));tab(location.hash==='#join');
+if(MKT.server)fetch('api/me',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{if(d.user){$('#ok').innerHTML=L('أنت مسجّل الدخول باسم ','You are signed in as ')+N.esc(d.user.email)}
+ if(!d.registration){$('#tUp').disabled=true;$('#tUp').title='Closed until launch';if(location.hash==='#join'){tab(false);$('#iErr').innerHTML=L('التسجيل العام مغلق حتى الإطلاق.','Public sign-up is closed until launch.')}}}).catch(()=>{});
 const CC=[['+966','SA'],['+971','AE'],['+965','KW'],['+974','QA'],['+973','BH'],['+968','OM'],['+962','JO'],['+20','EG'],['+961','LB'],['+964','IQ'],['+212','MA'],['+213','DZ'],['+216','TN'],['+1','US'],['+44','UK']];
 $('#uC').innerHTML=CC.map(([c,n])=>`<option value="${c}">${n} ${c}</option>`).join('');
 const R=[[p=>p.length>=8,L('8 أحرف على الأقل','At least 8 characters')],[p=>/[A-Za-z]/.test(p),L('حرف واحد على الأقل','At least one letter')],[p=>/\d/.test(p),L('رقم واحد على الأقل','At least one number')],[p=>/[^A-Za-z0-9]/.test(p),L('رمز واحد على الأقل مثل ! أو @','At least one symbol such as ! or @')]];
@@ -83,7 +86,9 @@ $('#uP').addEventListener('input',rules);rules();
 const em=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
 $('#fIn').addEventListener('submit',e=>{e.preventDefault();const er=$('#iErr');er.innerHTML='';
  if(!em($('#iE').value))return er.innerHTML=L('أدخل بريداً صحيحاً.','Enter a valid email.');if(!$('#iP').value)return er.innerHTML=L('أدخل كلمة المرور.','Enter your password.');
- $('#ok').innerHTML=L('هذا عرض تجريبي: اربط النموذج بخادم المصادقة لتفعيل الدخول.','This is a demo: connect the form to your auth server to enable sign-in.')});
+ if(!MKT.server)return $('#ok').innerHTML=L('هذا عرض تجريبي: اربط النموذج بخادم المصادقة لتفعيل الدخول.','This is a demo: connect the form to your auth server to enable sign-in.');
+ api('api/login',{email:$('#iE').value,password:$('#iP').value}).then(([ok,d])=>{if(ok)return location.href='index.html';
+  er.innerHTML=d.error==='too_many_attempts'?L('محاولات كثيرة. حاول بعد 15 دقيقة.','Too many attempts. Try again in 15 minutes.'):L('البريد أو كلمة المرور غير صحيحة.','Wrong email or password.')})});
 $('#forgot').onclick=()=>{$('#ok').innerHTML=L('في النسخة الحية يصلك رابط لإعادة التعيين على بريدك.','In the live version a reset link is sent to your email.')};
 $('#fUp').addEventListener('submit',e=>{e.preventDefault();const er=$('#uErr');er.innerHTML='';
  if($('#uN').value.trim().length<2)return er.innerHTML=L('أدخل اسمك.','Enter your name.');
@@ -92,9 +97,11 @@ $('#fUp').addEventListener('submit',e=>{e.preventDefault();const er=$('#uErr');e
  if(!rules())return er.innerHTML=L('كلمة المرور لا تستوفي الشروط.','The password does not meet the rules.');
  if($('#uP').value!==$('#uP2').value)return er.innerHTML=L('كلمتا المرور غير متطابقتين.','The passwords do not match.');
  if(!$('#uT').checked)return er.innerHTML=L('يجب الموافقة على الشروط.','Please accept the terms.');
- $('#ok').innerHTML=L('البيانات صحيحة. هذا عرض تجريبي: اربط النموذج بالخادم لإنشاء الحسابات فعلياً.','Everything checks out. This is a demo: connect the form to your server to create real accounts.')});
+ if(!MKT.server)return $('#ok').innerHTML=L('البيانات صحيحة. هذا عرض تجريبي: اربط النموذج بالخادم لإنشاء الحسابات فعلياً.','Everything checks out. This is a demo: connect the form to your server to create real accounts.');
+ api('api/register',{name:$('#uN').value,email:$('#uE').value,phone:$('#uC').value+$('#uM').value.replace(/^0+/,''),password:$('#uP').value}).then(([ok,d])=>{if(ok)return location.href='index.html';
+  er.innerHTML={registration_closed:L('التسجيل مغلق حالياً حتى الإطلاق.','Sign-up is closed until launch.'),exists:L('هذا البريد مسجّل مسبقاً.','That email already has an account.'),weak_password:L('كلمة المرور لا تستوفي الشروط.','The password does not meet the rules.')}[d.error]||L('تعذّر إنشاء الحساب.','Could not create the account.')})});
 document.getElementById('tape').innerHTML=MKT.tapeHTML(MKT.get('SPX'));
-}
+});
 </script>
 </body>
 </html>

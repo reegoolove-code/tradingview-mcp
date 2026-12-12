@@ -46,7 +46,7 @@ main{padding-bottom:48px}
 <footer id="ftr"></footer>
 <script src="assets/site.js"></script><script src="assets/market.js"></script><script src="assets/charts.js"></script>
 <script>
-{
+MKT.ready.then(()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{L,f2,f0}=N;
 const m=MKT.get('SPX');let mode='net',step=15;
 const seg=(id,fn)=>$$(id+' button').forEach(b=>b.onclick=()=>{$$(id+' button').forEach(o=>o.setAttribute('aria-pressed',o===b));fn(b.dataset);draw()});
@@ -56,7 +56,7 @@ let grid=null;
 function draw(){
  const S=MKT.last(m),ds=10,c0=Math.round(S/ds)*ds;const strikes=[];for(let k=c0+150;k>=c0-150;k-=ds)strikes.push(k);
  const slots=[];for(let t=step-1;t<m.bars.length;t+=step)slots.push(t);if(slots[slots.length-1]!==m.bars.length-1)slots.push(m.bars.length-1);
- const cols=slots.map(t=>{const St=m.bars[t].c,Tt=Math.max(5,390-t)/(365*1440);const bs=MKT.byStrike(m,St,Tt);const map={};bs.forEach(b=>map[b.K]=mode==='net'?b.net:mode==='c'?b.c:b.p);return {t,St,map}});
+ const cols=slots.map(t=>{const St=m.bars[t].c,Tt=m.live?MKT.Tm(m)+(m.bars[m.bars.length-1].t-m.bars[t].t)/(365*1440):Math.max(5,390-t)/(365*1440);const bs=MKT.byStrike(m,St,Tt);const map={};bs.forEach(b=>map[b.K]=mode==='net'?b.net:mode==='c'?b.c:b.p);return {t,St,map}});
  let mx=0;cols.forEach(c=>strikes.forEach(k=>mx=Math.max(mx,Math.abs(c.map[k]||0))));
  const hm=$('#hm');hm.style.gridTemplateColumns=`52px repeat(${cols.length},minmax(10px,1fr))`;hm.style.minWidth=Math.max(300,52+cols.length*12)+'px';
  let h='';strikes.forEach(k=>{h+=`<div class="k${Math.abs(k-S)<ds/2?' cur':''}">${f0(k)}</div>`;cols.forEach((c,j)=>{const v=c.map[k]||0,px=Math.abs(k-c.St)<ds/2;h+=`<div class="c${px?' px':''}" style="background:${col(v,mx)}" data-k="${k}" data-j="${j}"></div>`})});
@@ -72,7 +72,7 @@ $('#hm').addEventListener('pointermove',e=>{const c=e.target.closest('.c');if(!c
  CH.tipShow(e,`${MKT.ttime(col.t)}  K ${c.dataset.k}  GEX ${(v/1e6).toFixed(0)}M  SPX ${N.f2(col.St)}`)});
 $('#hm').addEventListener('pointerleave',CH.tipHide);
 draw();setInterval(()=>{MKT.tick(m);draw()},3000);
-}
+});
 </script>
 </body>
 </html>

@@ -54,7 +54,7 @@ form{display:grid;gap:14px}
 <footer id="ftr"></footer>
 <script src="assets/site.js"></script><script src="assets/market.js"></script>
 <script>
-{
+MKT.ready.then(()=>{
 const $=s=>document.querySelector(s),{L}=N;
 const ksa=d=>d.toLocaleTimeString('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit'});
 const day=N.nyParts().date;
@@ -66,7 +66,7 @@ $('#cf').addEventListener('submit',e=>{e.preventDefault();const er=$('#cErr');er
  if($('#cM').value.trim().length<10)return er.innerHTML=L('اكتب رسالتك (10 أحرف على الأقل).','Write your message (at least 10 characters).');
  $('#cOk').innerHTML=L('هذا عرض تجريبي ولم تُرسل الرسالة. اربط النموذج بخدمة البريد لتفعيله.','This is a demo and the message was not sent. Connect the form to your email service to enable it.')});
 document.getElementById('tape').innerHTML=MKT.tapeHTML(MKT.get('SPX'));
-}
+});
 </script>
 </body>
 </html>

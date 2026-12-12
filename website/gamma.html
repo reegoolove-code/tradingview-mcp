@@ -53,10 +53,11 @@ main{padding-bottom:48px}
 <footer id="ftr"></footer>
 <script src="assets/site.js"></script><script src="assets/market.js"></script><script src="assets/charts.js"></script>
 <script>
-{
+MKT.ready.then(()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{L,f2,f0,sg}=N;
 const m=MKT.get('SPX');let view='curve',mode='net',extra=0;
-const T=()=>MKT.T()+extra/365;
+const T=()=>MKT.Tm(m)+extra/365;
+if(m.live)$('#ex').hidden=true;
 $('#ttl').innerHTML=L('منحنى الجاما','Gamma curve')+' <span class="ltr">SPX</span>';
 const seg=(id,fn)=>$$(id+' button').forEach(b=>b.onclick=()=>{$$(id+' button').forEach(o=>o.setAttribute('aria-pressed',o===b));fn(b.dataset);draw()});
 seg('#vw',d=>{view=d.v;$('#pc').hidden=view!=='curve';$('#ps').hidden=view==='curve'});
@@ -64,14 +65,14 @@ seg('#md',d=>{mode=d.m});seg('#ex',d=>{extra=+d.e});
 function draw(){const S=MKT.last(m),pr=MKT.profile(m,T()),bs=MKT.byStrike(m,S,T()),net=bs.reduce((a,b)=>a+b.net,0);
  const cw=bs.reduce((a,b)=>b.c>a.c?b:a).K,pw=bs.reduce((a,b)=>b.p<a.p?b:a).K,flip=pr.flip??S;
  const exp=new Date();const K=[[L('السعر','Spot'),f2(S),sg(S-m.prev),S>=m.prev?'up':'dn'],[L('نقطة الانقلاب','Gamma flip'),f0(flip),sg(S-flip)+' pts','gold'],[L('إجمالي GEX','Total GEX'),(net>=0?'+':'−')+'$'+Math.abs(net/1e9).toFixed(2)+'bn',net>=0?L('استقرار','Stability'):L('تقلّب','Volatility'),net>=0?'up':'dn'],
-  [L('جدار الكول','Call wall'),f0(cw),sg(cw-S)+' pts','up'],[L('جدار البوت','Put wall'),f0(pw),sg(pw-S)+' pts','dn'],[L('الاستحقاق','Expiry'),extra?`+${extra}d`:'0DTE',`${Math.round(T()*365*1440)} min`,'mute']];
+  [L('جدار الكول','Call wall'),f0(cw),sg(cw-S)+' pts','up'],[L('جدار البوت','Put wall'),f0(pw),sg(pw-S)+' pts','dn'],[L('الاستحقاق','Expiry'),m.live?(m.expiry||'').replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):extra?`+${extra}d`:'0DTE',`${Math.round(T()*365*1440)} min`,'mute']];
  $('#kpis').innerHTML=K.map(([k,v,d,c])=>`<div class="kpi"><div class="k">${k}</div><div class="v num">${v}</div><div class="d num ${c}">${d}</div></div>`).join('');
  if(view==='curve')CH.curve($('#curve'),m,pr,S);else{const save=MKT.T;MKT.T=T;CH.strikes($('#strk'),m,S,mode,16);MKT.T=save}
  $('#upd').innerHTML=L('آخر تحديث','Last update')+` <span class="ltr">NY ${N.clock('America/New_York')}</span>`;
  document.getElementById('tape').innerHTML=MKT.tapeHTML(m)}
 const curveRO=new ResizeObserver(()=>view==='curve'&&draw());curveRO.observe($('#curve'));
 draw();setInterval(()=>{MKT.tick(m);draw()},2000);
-}
+});
 </script>
 </body>
 </html>

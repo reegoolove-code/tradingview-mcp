@@ -1,0 +1,35 @@
+name: security
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 3 * * *"      # every day, so newly published vulnerabilities are caught
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r server/requirements.txt pytest httpx bandit pip-audit
+      - name: Tests (including security tests)
+        run: python -m pytest server/tests -q
+      - name: Known vulnerabilities in dependencies
+        run: pip-audit -r server/requirements.txt --strict
+      - name: Static security analysis
+        # B311 (random) is skipped: random is only used by the market simulator, never for secrets
+        run: bandit -r server -x server/tests -s B311 -ll
+      - name: Secrets accidentally committed
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

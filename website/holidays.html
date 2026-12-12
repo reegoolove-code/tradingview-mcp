@@ -56,7 +56,7 @@ main{padding-bottom:48px}
 <footer id="ftr"></footer>
 <script src="assets/site.js"></script><script src="assets/market.js"></script>
 <script>
-{
+MKT.ready.then(()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{L}=N;
 const today=N.nyParts().date;let yr=today.slice(0,4)>='2027'?'2027':'2026';
 const MON=[['يناير','Jan'],['فبراير','Feb'],['مارس','Mar'],['أبريل','Apr'],['مايو','May'],['يونيو','Jun'],['يوليو','Jul'],['أغسطس','Aug'],['سبتمبر','Sep'],['أكتوبر','Oct'],['نوفمبر','Nov'],['ديسمبر','Dec']];
@@ -85,7 +85,7 @@ function tick(){const nx=next();$('#ck1').textContent=N.clock('Asia/Riyadh');$('
  ${nx[1]?`<span class="tag gold">${L('إغلاق مبكر الساعة','Early close at')} <span class="num">${ksa(at)}</span> ${L('بتوقيت السعودية','Saudi time')}</span>`:`<span class="tag dn">${L('مغلق طوال اليوم','Closed all day')}</span>`}`}
 list();tick();setInterval(tick,1000);
 document.getElementById('tape').innerHTML=MKT.tapeHTML(MKT.get('SPX'));
-}
+});
 </script>
 </body>
 </html>

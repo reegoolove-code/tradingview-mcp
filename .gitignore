@@ -1,0 +1,5 @@
+server/nabd.db
+server/.env
+.env
+__pycache__/
+server/security.log

@@ -55,7 +55,7 @@ details.x .b p{margin:0 0 10px}
 <footer id="ftr"></footer>
 <script src="assets/site.js"></script><script src="assets/market.js"></script>
 <script>
-{
+MKT.ready.then(()=>{
 const $=s=>document.querySelector(s),{L,f2,f0}=N;
 const LV=[['beg','var(--ok)',L('مبتدئ','Beginner'),L('لا خبرة مطلوبة: ما هو الخيار، الكول والبوت، وكيف تربح وتخسر.','No experience needed: what an option is, calls and puts, and how you win and lose.')],
  ['mid','var(--up)',L('متوسط','Intermediate'),L('الإغريقيات، التقلب الضمني وVIX، العقود المفتوحة، وعقود اليوم.','Greeks, implied volatility and VIX, open interest, and same-day contracts.')],
@@ -87,7 +87,7 @@ const calc=()=>{const P=+$('#emP').value,V=+$('#emV').value/100,D=Math.max(+$('#
 $('#courses').addEventListener('input',calc);calc();
 document.getElementById('tape').innerHTML=MKT.tapeHTML(MKT.get('SPX'));
 if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
-}
+});
 </script>
 </body>
 </html>

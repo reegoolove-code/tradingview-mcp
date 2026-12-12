@@ -81,10 +81,11 @@ main{padding-bottom:48px}
 <footer id="ftr"></footer>
 <script src="assets/site.js"></script><script src="assets/market.js"></script><script src="assets/charts.js"></script>
 <script>
-{
+MKT.ready.then(()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{L,f2,f0,sg,esc}=N;
 let sym='SPX',tf=5,filt='all',m=MKT.get(sym),trades=[];
-const fromHash=()=>{const h=location.hash.slice(1).toUpperCase();if(MKT.SYM[h])sym=h;m=MKT.get(sym);trades=[];seed();
+if(MKT.live)$$('#syms button').forEach(b=>{if(!MKT.liveSyms.includes(b.dataset.s)){b.disabled=true;b.title='Not enabled on the live server'}});
+const fromHash=()=>{const h=location.hash.slice(1).toUpperCase();if(MKT.SYM[h]&&(!MKT.live||MKT.liveSyms.includes(h)))sym=h;m=MKT.get(sym);trades=[];seed();
  $$('#syms button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sym));$('#symt').textContent=sym;all()};
 $$('#syms button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.s.toLowerCase()});
 $$('#tfs button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.tf===tf);b.onclick=()=>{tf=+b.dataset.tf;$$('#tfs button').forEach(o=>o.setAttribute('aria-pressed',o===b));chart()}});
@@ -118,23 +119,23 @@ function levels(lv){const S=lv.S;const r=[[lv.call,L('جدار الكول','Call
   o+=`<tr><td><i class="chip" style="background:${c}"></i>${n}</td><td class="n">${f2(v)}</td><td class="n ${v-S>=0?'up':'dn'}">${sg(v-S)}</td></tr>`});if(!done)o+=`<tr style="background:var(--s3)"><td><b>${L('السعر','Last')}</b></td><td class="n"><b>${f2(S)}</b></td><td class="n">—</td></tr>`;$('#lvt').innerHTML=o}
 
 const money=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+Math.round(v/1e3)+'K';
-function seed(){const now=Date.now();for(let i=40;i>0;i--){const t=MKT.trade(m,new Date(now-i*37000));if(t.notional>=250000)trades.unshift(t)}trades.reverse();trades.sort((a,b)=>b.time-a.time)}
+function seed(){if(m.live){trades=m.trades.slice();return}const now=Date.now();for(let i=40;i>0;i--){const t=MKT.trade(m,new Date(now-i*37000));if(t.notional>=250000)trades.unshift(t)}trades.reverse();trades.sort((a,b)=>b.time-a.time)}
 function flowT(fresh){const min=+$('#minn').value;const rows=trades.filter(t=>t.notional>=min&&(filt==='all'||(filt==='bull')===t.bull)).slice(0,60);
  $('#flowt').innerHTML=rows.length?rows.map((t,i)=>`<tr class="${fresh&&i===0&&t===trades[0]?'new':''}"><td class="num">${t.time.toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',second:'2-digit'})}</td>
  <td class="ltr"><b>${esc(m.sym)} ${f0(t.K)}${t.call?'C':'P'}</b> <span class="mute small">${t.exp}</span></td><td class="n">${f0(t.size)}</td><td class="n">${f2(t.prem)}</td><td class="n"><b>${money(t.notional)}</b></td>
  <td><span class="tag ${t.bull?'up':'dn'}">${t.itm?'ITM':'OTM'} · ${t.buy?L('شراء','Buy'):L('بيع','Sell')}</span></td></tr>`).join(''):`<tr><td colspan="6" class="mute">${L('لا صفقات بهذا الفلتر بعد.','No prints match this filter yet.')}</td></tr>`}
 
 const MAC={VIX:L('ارتفاعه يعني طلباً على التحوّط وضغطاً على الأسهم عادةً.','A rise means demand for protection and usually pressure on stocks.'),DXY:L('دولار أقوى يضغط على أرباح الشركات متعددة الجنسيات.','A stronger dollar weighs on multinational earnings.'),GOLD:L('صعوده الحاد قد يعكس هروباً من المخاطرة.','A sharp rise can signal a flight from risk.'),WTI:L('النفط المرتفع يرفع توقعات التضخم ويؤثر على قطاع الطاقة.','Higher oil lifts inflation expectations and moves the energy sector.'),US10Y:L('ارتفاع العائد يضغط على أسهم النمو والتقييمات.','Rising yields pressure growth stocks and valuations.'),'ES1!':L('العقود الآجلة تقود SPX خارج ساعات التداول.','Futures lead SPX outside regular hours.'),NDX:L('قيادة التقنية غالباً ما تسحب المؤشر العام.','Tech leadership often pulls the broad index.'),RUT:L('الشركات الصغيرة تقيس اتساع الصعود.','Small caps gauge the breadth of a rally.')};
-function macro(){$('#macro').innerHTML=m.macro.map(q=>{const c=(q.v/q.pv-1)*100;return `<div class="mc"><div class="small mute ltr">${q.s}</div><div class="v num">${f2(q.v)} <span class="small ${c>=0?'up':'dn'}">${sg(c)}%</span></div><p>${MAC[q.s]||''}</p></div>`}).join('')}
+function macro(){$('#macro').innerHTML=m.macro.map(q=>{const c=(q.v/q.pv-1)*100;return `<div class="mc"><div class="small mute ltr">${esc(q.s)}</div><div class="v num">${f2(q.v)} <span class="small ${c>=0?'up':'dn'}">${sg(c)}%</span></div><p>${MAC[q.s]||''}</p></div>`}).join('')}
 
 function all(){const lv=MKT.levels(m);kpis(lv);read(lv);levels(lv);flowT();CH.strikes($('#strk'),m,lv.S);macro();chart();document.getElementById('tape').innerHTML=MKT.tapeHTML(m)}
 addEventListener('hashchange',fromHash);fromHash();
 if(location.hash==='#flow')$('#flow').scrollIntoView();
 let n=0;setInterval(()=>{MKT.tick(m);const lv=MKT.levels(m);let fresh=false;
- if(Math.random()<0.35){const t=MKT.trade(m);if(t.notional>=250000){trades.unshift(t);trades.length=Math.min(trades.length,200);fresh=true}}
+ if(m.live){fresh=!!m.trades[0]&&(!trades[0]||+m.trades[0].time!==+trades[0].time);trades=m.trades.slice()}else if(Math.random()<0.35){const t=MKT.trade(m);if(t.notional>=250000){trades.unshift(t);trades.length=Math.min(trades.length,200);fresh=true}}
  kpis(lv);levels(lv);if(fresh)flowT(true);$('#clk').textContent='NY '+N.clock('America/New_York');chart();
  if(++n%5===0){read(lv);CH.strikes($('#strk'),m,lv.S);macro();document.getElementById('tape').innerHTML=MKT.tapeHTML(m)}},1000);
-}
+});
 </script>
 </body>
 </html>
