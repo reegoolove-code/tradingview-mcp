@@ -253,3 +253,63 @@ def test_webull_worker_process_reports_errors_through_the_pipe():
             pass
     asyncio.run(go())
     assert "Webull error" in mk.status and not mk.connected
+
+
+def test_news_store_normalises_calendar_and_headlines():
+    from server.news import NewsStore, to_ms
+    s = NewsStore()
+    s.set_calendar([{"event_name": "CPI m/m", "release_date": "2026-12-15", "release_clock": "08:30", "actual": "0.4%",
+                     "consensus": "0.3%", "previous": "0.2%", "importance": "High"},
+                    {"name": "Crude Oil Inventories", "timestamp": 1797500000000, "forecast": "-1.8M", "star": 2},
+                    {"title": "no time"}], "Webull")
+    assert len(s.calendar) == 2
+    cpi = next(e for e in s.calendar if e["name"] == "CPI m/m")
+    assert cpi["actual"] == 0.4 and cpi["forecast"] == 0.3 and cpi["unit"] == "%" and cpi["imp"] == 3
+    assert cpi["at"] == to_ms("2026-12-15 08:30")                  # plain times are New York time
+    s.add_headlines([{"title": "Stocks rally", "url": "javascript:alert(1)", "publish_time": "2026-12-11T15:00:00Z", "sentiment": "positive"},
+                     {"headline": "Fed holds", "url": "https://example.com/a", "id": "x1"}], "Webull")
+    s.add_headlines([{"headline": "Fed holds", "id": "x1"}], "Interactive Brokers")    # duplicate ignored
+    h = {x["title"]: x for x in s.headlines}
+    assert len(s.headlines) == 2 and h["Stocks rally"]["url"] is None and h["Stocks rally"]["sentiment"] == "POSITIVE"
+    assert s.sources == {"calendar": "Webull", "news": "Webull"}
+
+
+def test_webull_news_worker_emits_calendar_and_headlines():
+    import asyncio
+    from server.feeds import webull as wb
+
+    class FakeNewsAPI:
+        def economic_calendar(self, region, start, end):
+            return [{"event_name": "Nonfarm Payrolls", "release_time": "2026-12-18 08:30:00", "forecast": "180K"}]
+
+        def news_search(self, keyword):
+            return [{"title": f"{keyword} headline", "id": keyword}]
+
+    out = []
+
+    async def go():
+        t = asyncio.create_task(wb.run_news(FakeNewsAPI, out.append, keywords=("Fed", "oil"), news_every=0.05))
+        await asyncio.sleep(0.2)
+        t.cancel()
+        try:
+            await t
+        except asyncio.CancelledError:
+            pass
+    asyncio.run(go())
+    assert out[0] == {"status": "live (Webull news)"}
+    assert any(d.get("calendar") and d["calendar"][0]["region"] == "US" for d in out)
+    assert any(d.get("headlines") and len(d["headlines"]) == 2 for d in out)
+
+
+def test_ib_headline_metadata_is_stripped():
+    from server.feeds.ibkr import _clean_headline
+    assert _clean_headline("{A:800015:L:en:K:0.97:C:0.97}Fed holds rates steady") == "Fed holds rates steady"
+    assert _clean_headline("Plain headline") == "Plain headline"
+
+
+def test_news_endpoint_is_private_until_launch(client):
+    client.post("/api/logout")
+    assert client.get("/api/news").status_code == 403
+    client.post("/api/login", json={"email": "owner@example.com", "password": "Owner-pass1"})
+    d = client.get("/api/news").json()
+    assert set(d) >= {"calendar", "headlines", "sources", "status"}

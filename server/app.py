@@ -19,6 +19,7 @@ from .auth import EMAIL_RE, hash_password, password_ok, verify_password
 from .config import SOURCES, settings
 from .db import DB
 from .security import Shield
+from .news import news, run_webull as run_webull_news
 from .state import market
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
@@ -88,9 +89,12 @@ source = Source()
 @asynccontextmanager
 async def lifespan(_app):
     await source.start(source.initial())
+    news_task = asyncio.create_task(run_webull_news(news, settings.webull_python or None, settings.webull_app_key,
+                                                    settings.webull_app_secret))
     log.info("data source %s, private=%s, registration=%s", source.current, settings.site_private,
              settings.registration_open)
     yield
+    news_task.cancel()
     await source.stop()
 
 
@@ -241,6 +245,11 @@ async def state(request: Request, sym: str = "SPX"):
     if sym not in market.u:
         return JSONResponse({"error": "unknown_symbol", "symbols": list(market.u)}, status_code=404)
     return _payload(sym, current_user(request))
+
+
+@app.get("/api/news")
+async def news_view(request: Request):
+    return news.to_json()
 
 
 @app.get("/api/levels")

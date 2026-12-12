@@ -145,6 +145,20 @@ class WebullAPI:
                 return rows[0]
         return {}
 
+    def economic_calendar(self, region, start, end):
+        out, key = [], None
+        for _ in range(20):
+            j = self._json(self.dc.fundamentals.get_economic_calendars(region=region, start_date=start, end_date=end,
+                                                                         pagination_key=key))
+            out += _items(j)
+            key = _next_key(j)
+            if not key:
+                break
+        return out
+
+    def news_search(self, keyword):
+        return _items(self._json(self.dc.news.get_news_search(keyword)))
+
     def stock_bars(self, sym, count=390):
         for cat in ("US_ETF", "US_STOCK"):
             rows = _items(self._json(self.dc.market_data.get_batch_history_bar(sym, cat, "M1", str(count))))
@@ -443,6 +457,53 @@ async def run(market: Market, unds, app_key, app_secret, python=None, **_):
         await asyncio.sleep(10)
 
 
+async def run_news(api_factory, emit, regions=("US",), keywords=(), cal_every=300, news_every=30):
+    """News worker: economic calendar every 5 minutes, headlines every 30 seconds."""
+    api, last_cal = None, 0.0
+    while True:
+        try:
+            if api is None:
+                api = await asyncio.to_thread(api_factory)
+                emit({"status": "live (Webull news)"})
+            if time.monotonic() - last_cal >= cal_every:
+                day = ny_now().date()
+                start, end = (day - timedelta(days=day.weekday())).isoformat(), (day + timedelta(days=13 - day.weekday())).isoformat()
+                cal = []
+                for r in regions:
+                    for e in await asyncio.to_thread(api.economic_calendar, r, start, end):
+                        if isinstance(e, dict):
+                            e.setdefault("region", r)
+                            cal.append(e)
+                emit({"calendar": cal})
+                last_cal = time.monotonic()
+            heads = []
+            for k in keywords:
+                heads += await asyncio.to_thread(api.news_search, k)
+            if heads:
+                emit({"headlines": heads})
+        except Exception as e:
+            log.exception("Webull news error")
+            emit({"status": f"Webull news error: {type(e).__name__}: {e}"[:200]})
+            api = None
+            await asyncio.sleep(30)
+        await asyncio.sleep(news_every)
+
+
+def _news_worker():
+    from ..config import settings
+    logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(asctime)s webull-news %(levelname)s %(message)s")
+    out = os.fdopen(os.dup(sys.stdout.fileno()), "w")
+    sys.stdout = sys.stderr
+
+    def emit(d):
+        out.write(json.dumps(d, separators=(",", ":"), default=str) + "\n")
+        out.flush()
+
+    asyncio.run(run_news(lambda: WebullAPI(settings.webull_app_key, settings.webull_app_secret, settings.webull_region,
+                                           settings.webull_endpoint or None, settings.webull_token_dir),
+                         emit, regions=settings.news_regions, keywords=settings.news_keywords))
+
+
 def _worker():
     from ..config import settings
     logging.basicConfig(level=logging.INFO, stream=sys.stderr, format="%(asctime)s webull-worker %(levelname)s %(message)s")
@@ -462,4 +523,4 @@ def _worker():
 
 
 if __name__ == "__main__":
-    _worker()
+    _news_worker() if sys.argv[1:2] == ["news"] else _worker()

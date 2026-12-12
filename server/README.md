@@ -47,6 +47,16 @@ How the Webull feed works, and its limits:
 - VIX and other index quotes are not available from Webull, so the macro strip shows fewer symbols.
 - The same licence rule applies as with IB: showing Webull data to subscribers is redistribution. Check Webull's API terms before launch.
 
+## News and economic calendar
+The news page shows a **live economic calendar** and **quick news headlines**, with what each release and headline usually means for SPX, gold, the dollar and oil.
+- **Calendar:** from Webull's economic calendar (actual, forecast, previous), refreshed every 5 minutes. It needs the Webull keys and the Webull environment described above. It runs whichever market-data source is selected. `NEWS_REGIONS=US` by default; add `EU,GB,JP,CN` for more countries.
+- **Headlines:**
+  - From Webull news (`NEWS_KEYWORDS`), refreshed every 30 seconds.
+  - From your IBKR account's news providers while the IB feed is running. Briefing.com and Dow Jones newsletters are free; other providers depend on your IBKR news subscriptions.
+- **Only headline, source, time and link are stored.** Article text never is.
+- **Bloomberg and ForexFactory** are linked from the page, not copied. They have no API for this, and their terms do not allow republishing their content.
+- **Effects:** each released number is compared with its forecast and shown as the usual first reaction per asset. Each headline gets a topic and a tone (positive, negative or neutral for stocks), from the source's own sentiment when given, otherwise from the wording. These are guides, not advice.
+
 ## Create your account (the owner account)
 Run this on the server. It asks for your password, which is never stored in plain text:
 ```bash

@@ -21,6 +21,7 @@ from datetime import datetime
 from ib_async import IB, Index, Option, Stock
 
 from ..config import Underlying
+from ..news import news
 from ..state import Market, UState, Bar, ny_now, minute_index
 
 log = logging.getLogger("nabd.ibkr")
@@ -45,6 +46,18 @@ def _price(t):
     return None
 
 
+PROVIDERS = {"BRFG": "Briefing.com", "BRFUPDN": "Briefing.com", "DJNL": "Dow Jones", "DJ-N": "Dow Jones",
+             "DJ-RT": "Dow Jones", "BZ": "Benzinga", "FLY": "The Fly"}
+
+
+def _clean_headline(h: str) -> str:
+    """IB headlines can start with a metadata block like {A:800015:L:en:K:0.97:C:0.97}."""
+    h = h or ""
+    if h.startswith("{") and "}" in h:
+        h = h.split("}", 1)[1]
+    return h.strip()
+
+
 def _underlying_contract(u: Underlying):
     return Index(u.sym, u.exchange) if u.sec_type == "IND" else Stock(u.sym, "SMART", "USD")
 
@@ -58,6 +71,7 @@ class Feed:
         self.proxy = None
         self.proxy_vol = None
         self.macro = {}
+        self.news_codes = ""
 
     async def setup(self):
         ib = self.ib
@@ -73,6 +87,26 @@ class Feed:
                     self.macro[s] = ib.reqMktData(c, "", False, False)
         for u in self.unds:
             await self.setup_underlying(u)
+        try:                                           # news providers on this IBKR account
+            provs = await ib.reqNewsProvidersAsync()
+            self.news_codes = "+".join(p.code for p in provs or [])
+            log.info("IB news providers: %s", self.news_codes or "none")
+        except Exception as e:
+            log.warning("IB news providers unavailable: %s", e)
+
+    async def poll_news(self):
+        """Latest headlines about the volume proxy (SPY) from the account's news providers."""
+        if not (self.news_codes and self.proxy is not None):
+            return
+        try:
+            items = await self.ib.reqHistoricalNewsAsync(self.proxy.contract.conId, self.news_codes, "", "", 30)
+        except Exception as e:
+            log.debug("IB news: %s", e)
+            return
+        news.add_headlines([{"id": f"ib-{n.providerCode}-{n.articleId}", "title": _clean_headline(n.headline),
+                             "source": PROVIDERS.get(n.providerCode, n.providerCode),
+                             "time": n.time.timestamp() if hasattr(n.time, "timestamp") else str(n.time)}
+                            for n in items or []], "Interactive Brokers")
 
     async def setup_underlying(self, u: Underlying):
         ib = self.ib
@@ -185,8 +219,12 @@ class Feed:
 
     async def loop(self):
         last_roll = ny_now().date()
+        last_news = 0.0
         while self.ib.isConnected():
             await asyncio.sleep(1)
+            if time.monotonic() - last_news >= 30:
+                last_news = time.monotonic()
+                await self.poll_news()
             try:
                 self.update()
             except Exception:

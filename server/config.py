@@ -38,6 +38,10 @@ class Settings:
     webull_region: str = field(default_factory=lambda: os.getenv("WEBULL_REGION", "us"))
     webull_endpoint: str = field(default_factory=lambda: os.getenv("WEBULL_ENDPOINT", ""))
     webull_token_dir: str = field(default_factory=lambda: os.getenv("WEBULL_TOKEN_DIR", str(Path(__file__).parent / ".webull")))
+    news_regions: tuple = field(default_factory=lambda: tuple(
+        s.strip().upper() for s in os.getenv("NEWS_REGIONS", "US").split(",") if s.strip()))
+    news_keywords: tuple = field(default_factory=lambda: tuple(s.strip() for s in os.getenv(
+        "NEWS_KEYWORDS", "stock market,Federal Reserve,S&P 500,inflation,Treasury yields,oil prices").split(",") if s.strip()))
     webull_python: str = field(default_factory=lambda: os.getenv("WEBULL_PYTHON", ""))
     webull_poll_sec: float = field(default_factory=lambda: max(1.0, float(os.getenv("WEBULL_POLL_SEC", "2"))))
     underlyings: tuple = field(default_factory=lambda: tuple(
