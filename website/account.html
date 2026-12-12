@@ -104,7 +104,7 @@ function drawSrc(v,demo){const box=$('#source');box.hidden=false;
 const $$=s=>[...document.querySelectorAll(s)];
 let srcTimer;function loadSrc(){return fetch('api/admin/source',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(v)drawSrc(v,false);return v}).catch(()=>null)}
 function watchSrc(n){clearTimeout(srcTimer);loadSrc().then(v=>{if(v&&!v.connected&&n>0)srcTimer=setTimeout(()=>watchSrc(n-1),2000)})}
-if(MKT.server)fetch('api/me',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{if(d.user&&d.user.admin){watchSrc(5);if(location.hash==='#source')setTimeout(()=>$('#source').scrollIntoView(),300)}}).catch(()=>{});
+if(MKT.server)fetch('api/me',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{if(d.user&&d.user.admin){watchSrc(5);setInterval(()=>{if(!document.hidden)loadSrc()},5000);if(location.hash==='#source')setTimeout(()=>$('#source').scrollIntoView(),300)}}).catch(()=>{});
 else drawSrc({current:'ibkr',connected:false,options:[{id:'ibkr',configured:true},{id:'webull',configured:true},{id:'sim',configured:true}]},true);
 document.addEventListener('langchange',()=>{if(MKT.server)loadSrc()});
 const tab=up=>{$('#fUp').hidden=!up;$('#fIn').hidden=up;$('#tUp').setAttribute('aria-pressed',up);$('#tIn').setAttribute('aria-pressed',!up);$('#ok').textContent='';

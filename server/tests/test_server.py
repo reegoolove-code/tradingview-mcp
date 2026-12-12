@@ -313,3 +313,13 @@ def test_news_endpoint_is_private_until_launch(client):
     client.post("/api/login", json={"email": "owner@example.com", "password": "Owner-pass1"})
     d = client.get("/api/news").json()
     assert set(d) >= {"calendar", "headlines", "sources", "status"}
+
+
+def test_calendar_polls_fast_around_a_release():
+    from server.feeds.webull import release_due
+    from server.news import to_ms
+    at = to_ms("2026-12-18 08:30")
+    ev = [{"event_name": "Nonfarm Payrolls", "release_time": "2026-12-18 08:30:00", "forecast": "180K"}]
+    assert release_due(ev, at + 5 * 60000)                       # 5 min after, no actual yet: poll fast
+    assert not release_due(ev, at - 30 * 60000)                  # half an hour before: normal pace
+    assert not release_due([dict(ev[0], actual="210K")], at + 5 * 60000)   # number is in: normal pace

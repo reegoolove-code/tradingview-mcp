@@ -113,22 +113,22 @@ const dayDate=i=>{const d=new Date(mon);d.setUTCDate(mon.getUTCDate()+i);return 
 const nyInstant=N.nyInstant;
 let events=EV.map((e,id)=>{const date=dayDate(e[0]);const at=nyInstant(date,e[1]);const past=at<new Date();
  const actual=past&&e[6]!=null?+(e[6]+(Math.sin(id*7.3)*Math.abs(e[6]||1)*0.15)).toFixed(e[6]%1?2:0):null;return {id,day:e[0],date,at,et:e[1],imp:e[2],type:e[3],ar:e[4],en:e[5],fc:e[6],pv:e[7],u:e[8],dar:e[9],den:e[10],fx:e[11],past,actual}});
-let day=Math.min(4,Math.max(0,dow>4?0:dow)),imps=new Set([1,2,3]),type='all';
+let picked=false,day=Math.min(4,Math.max(0,dow>4?0:dow)),imps=new Set([1,2,3]),type='all';
 const DN=[['الاثنين','Mon'],['الثلاثاء','Tue'],['الأربعاء','Wed'],['الخميس','Thu'],['الجمعة','Fri']];
 const ksa=d=>d.toLocaleTimeString('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit'});
-function days(){$('#days').innerHTML=DN.map(([a,e],i)=>`<button data-d="${i}" aria-pressed="${i===day}">${L(a,e)}<b class="num">${dayDate(i).slice(8)}</b></button>`).join('');$$('#days button').forEach(b=>b.onclick=()=>{day=+b.dataset.d;days();list()})}
+function days(){$('#days').innerHTML=DN.map(([a,e],i)=>`<button data-d="${i}" aria-pressed="${i===day}">${L(a,e)}<b class="num">${dayDate(i).slice(8)}</b></button>`).join('');$$('#days button').forEach(b=>b.onclick=()=>{day=+b.dataset.d;picked=true;days();list()})}
 const fmt=(v,u)=>v==null?'—':v+u;
 /* the effect of a released number, from what usually happens when it beats or misses */
 const resLine=e=>{const r=NEWSKB.result(e.fx,e.actual,e.fc);if(!r||!r.some(x=>x))return '';
  const ar=['▼','–','▲'];return `<div class="res"><b>${e.actual>e.fc?L('أعلى من المتوقع','Above forecast'):L('أقل من المتوقع','Below forecast')} →</b>${ASSET.map(([a,en],i)=>`<span>${L(a,en)} <span class="${r[i]>0?'u':r[i]<0?'d':''}">${ar[r[i]+1]}</span></span>`).join('')}</div>`};
 
-function list(){const rows=events.filter(e=>e.day===day&&imps.has(e.imp)&&(type==='all'||e.type===type));
+function list(){const open=new Set($$('#list details[open]').map(d=>d.dataset.id));const rows=events.filter(e=>e.day===day&&imps.has(e.imp)&&(type==='all'||e.type===type));
  const c=[3,2,1].map(i=>events.filter(e=>e.day===day&&e.imp===i).length);
  $('#cnt').innerHTML=[[L('أحداث اليوم','Events'),events.filter(e=>e.day===day).length,''],[L('عالي التأثير','High impact'),c[0],'dn'],[L('متوسط','Medium'),c[1],'gold'],[L('منخفض','Low'),c[2],'mute']].map(([k,v,cl])=>`<div class="kpi"><div class="k">${k}</div><div class="v num ${cl}">${v}</div></div>`).join('');
  $('#list').innerHTML=rows.length?rows.map(e=>`<article class="ev${e.past?' past':''}"><div class="tm num">${ksa(e.at)}<small>KSA · ${e.et} NY</small></div><div>
   <h3>${L(esc(e.ar),esc(e.en))}<span class="stars">${'★'.repeat(e.imp)}</span>${e.type==='speech'?`<span class="tag">${L('خطاب','Speech')}</span>`:''}${e.past?`<span class="tag">${L('صدر','Released')}</span>`:''}${e.region&&e.region!=='US'?`<span class="tag">${esc(e.region)}</span>`:''}</h3>
   ${e.type==='data'?`<div class="vals"><span>${L('المتوقع','Forecast')} <b class="num">${fmt(e.fc,e.u)}</b></span><span>${L('السابق','Previous')} <b class="num">${fmt(e.pv,e.u)}</b></span><span>${L('الفعلي','Actual')} <b class="num ${e.actual!=null&&e.fc!=null?(e.actual>=e.fc?'up':'dn'):''}">${fmt(e.actual,e.u)}</b></span></div>${resLine(e)}`:''}
-  <details><summary>${L('الأثر على الأسواق','Effect on markets')}</summary><p class="small mute" style="margin:8px 0 0">${L(esc(e.dar),esc(e.den))}</p>
+  <details data-id="${esc(String(e.id))}"${open.has(String(e.id))?' open':''}><summary>${L('الأثر على الأسواق','Effect on markets')}</summary><p class="small mute" style="margin:8px 0 0">${L(esc(e.dar),esc(e.den))}</p>
   ${e.fx.some(x=>x)?`<div class="eff">${ASSET.map(([a,en],i)=>{const [hc,ht]=eff(e.fx[i],true),[lc,lt]=eff(e.fx[i],false);return `<div><b>${L(a,en)}</b>${L('أعلى من المتوقع:','Above forecast:')} <span class="${hc}">${ht}</span><br>${L('أقل من المتوقع:','Below forecast:')} <span class="${lc}">${lt}</span></div>`}).join('')}</div>`:`<p class="small mute">${L('الأثر يعتمد على نبرة المتحدث: نبرة متشددة تضغط على الأسهم والذهب وتدعم الدولار.','The effect depends on tone: a hawkish tone weighs on stocks and gold and supports the dollar.')}</p>`}
   </details></div></article>`).join(''):`<p class="mute">${L('لا أحداث بهذه الفلاتر.','No events match these filters.')}</p>`}
 function next(){const n=events.filter(e=>e.imp===3&&e.at>new Date()).sort((a,b)=>a.at-b.at)[0];
@@ -144,10 +144,10 @@ const nyDate=d=>d.toLocaleDateString('en-CA',{timeZone:'America/New_York'}),nyHM
 const monMs=Date.parse(dayDate(0)+'T12:00:00Z');
 function fromLive(cal){const now=new Date();return cal.map((e,id)=>{const at=new Date(e.at),dd=nyDate(at),k=NEWSKB.match(e.name)||{};
  const dayI=Math.round((Date.parse(dd+'T12:00:00Z')-monMs)/864e5);
- return {id,day:dayI,date:dd,at,et:nyHM(at),imp:e.imp||1,type:(k.speech||/speak|speech|testif|press conf|remarks/i.test(e.name))?'speech':'data',
+ return {id:e.name+'|'+e.at,day:dayI,date:dd,at,et:nyHM(at),imp:e.imp||1,type:(k.speech||/speak|speech|testif|press conf|remarks/i.test(e.name))?'speech':'data',
   ar:k.ar||e.name,en:e.name,fc:e.forecast,pv:e.previous,u:e.unit||'',dar:k.dar||'',den:k.den||'',fx:k.fx||[0,0,0,0],past:at<now,actual:e.actual,region:e.region}}).filter(e=>e.day>=0&&e.day<=4)}
 const EXAMPLES=[['Fed officials open the door to a rate cut in March','Example'],['Treasury yields climb ahead of inflation data','Example'],['Oil prices surge after OPEC+ output decision','Example'],['S&P 500 futures edge higher before jobs report','Example'],['Chipmaker beats estimates, raises full-year guidance','Example']];
-let heads=[],seen=new Set(),hf='all',liveNews=false,lastUpd=0,src={};
+let calKey='',heads=[],seen=new Set(),hf='all',liveNews=false,lastUpd=0,src={};
 const ksaT=ms=>new Date(ms).toLocaleTimeString('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit'});
 const ago=ms=>{const m=Math.max(0,Math.round((Date.now()-ms)/60000));return m<60?m+'m':Math.floor(m/60)+'h'};
 function drawHeads(){const rows=(liveNews?heads:EXAMPLES.map(([t,s],i)=>({id:'ex'+i,title:t,source:s,at:Date.now()-i*7*60000,ex:true}))).map(h=>({...h,k:NEWSKB.headline(h.title,h.sentiment)}))
@@ -161,11 +161,16 @@ function drawSrc(){const parts=[];if(src.calendar)parts.push(L('التقويم: 
  $('#srcl').innerHTML=parts.length?parts.join(' · ')+(lastUpd?' · '+L('تحديث قبل ','updated ')+`<span class="ltr">${Math.max(0,Math.round(Date.now()/1000-lastUpd))}s</span>`:'')
   :L('عرض نموذجي. يظهر التقويم والأخبار الحية عند ربط Webull أو Interactive Brokers بالخادم. افتح Bloomberg أو ForexFactory للمصدر الأصلي.','Sample data. The live calendar and news appear once Webull or Interactive Brokers is connected to your server. Open Bloomberg or ForexFactory for the original source.')}
 async function pull(){if(!MKT.server)return;try{const r=await fetch('api/news',{credentials:'same-origin',cache:'no-store'});if(!r.ok)return;const d=await r.json();src=d.sources||{};lastUpd=d.updated||0;
- if(d.calendar&&d.calendar.length){const ev=fromLive(d.calendar);if(ev.length){events=ev;$('#calbadge').hidden=true;list();next()}}
+ const ck=JSON.stringify(d.calendar||[]);if(d.calendar&&d.calendar.length&&ck!==calKey){calKey=ck;const ev=fromLive(d.calendar);if(ev.length){events=ev;$('#calbadge').hidden=true;list();next()}}
  if(d.headlines&&d.headlines.length){const first=!liveNews;liveNews=true;d.headlines.forEach(h=>{if(!seen.has(h.id)){seen.add(h.id);h.fresh=!first;heads.push(h)}});heads.sort((a,b)=>b.at-a.at);heads=heads.slice(0,150);$('#ld').classList.remove('off');drawHeads()}
  drawSrc()}catch(e){}}
 $$('#hf button').forEach(b=>b.onclick=()=>{hf=b.dataset.f;$$('#hf button').forEach(o=>o.setAttribute('aria-pressed',o===b));drawHeads()});
-drawHeads();drawSrc();pull();setInterval(pull,15000);setInterval(()=>{drawSrc();if(liveNews)drawHeads()},30000);
+drawHeads();drawSrc();pull();setInterval(pull,10000);setInterval(drawSrc,1000);setInterval(()=>{if(liveNews)drawHeads()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+/* every 20 s: mark events released on time and follow today unless a day was picked */
+setInterval(()=>{let ch=false;const now=new Date();events.forEach(e=>{const p=e.at<now;if(p!==e.past){e.past=p;ch=true}});
+ if(!picked){const t=Math.round((Date.parse(nyDate(now)+'T12:00:00Z')-monMs)/864e5);if(t>=0&&t<=4&&t!==day){day=t;days();ch=true}}
+ if(ch){list();next()}},20000);
 document.addEventListener('langchange',()=>{drawHeads();drawSrc()});
 document.getElementById('tape').innerHTML=MKT.tapeHTML(m);setInterval(next,1000);
 });

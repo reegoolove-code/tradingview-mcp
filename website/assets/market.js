@@ -74,19 +74,42 @@ const fromServer=(j,into)=>{const m=into||{};Object.assign(m,{sym:j.sym,C:j.C,ba
  trades:(j.trades||[]).map(t=>Object.assign({},t,{time:new Date(t.time)}))});return m};
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
 MKT.live=false;MKT.liveSyms=[];MKT.server=false;
+/* reload only when nobody is typing, so a form is never wiped */
+const busy=()=>[...document.querySelectorAll('input,textarea')].some(e=>e===document.activeElement||(!/checkbox|radio|range|hidden|submit|button/.test(e.type)&&e.value!==e.defaultValue));
+MKT.safeReload=()=>{if(busy())return setTimeout(MKT.safeReload,60000);location.reload()};
+/* one self-healing WebSocket per live symbol: reconnects on close or silence */
+const sockets={};
+function openWS(sym){const s=sockets[sym]||(sockets[sym]={tries:0,last:Date.now(),ws:null});
+ try{const ws=new WebSocket(new URL('ws',location.href).href.replace(/^http/,'ws'));s.ws=ws;
+  ws.onopen=()=>{s.tries=0;s.last=Date.now();ws.send(JSON.stringify({sym}))};
+  ws.onmessage=e=>{s.last=Date.now();try{const d=JSON.parse(e.data);if(d.bars&&d.bars.length)fromServer(d,cache[sym])}catch(_){}};
+  ws.onclose=()=>{if(s.ws!==ws)return;s.ws=null;setTimeout(()=>openWS(sym),Math.min(10000,1000*2**s.tries++))};
+ }catch(e){setTimeout(()=>openWS(sym),10000)}}
+setInterval(()=>{for(const [sym,s] of Object.entries(sockets)){if(s.ws&&s.ws.readyState===1&&Date.now()-s.last>15000)s.ws.close()}},5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;for(const [sym,s] of Object.entries(sockets)){if(!s.ws||Date.now()-s.last>5000){s.ws&&s.ws.close();if(!s.ws)openWS(sym)}}});
+async function status(){const st=await withTimeout(fetch('api/status',{credentials:'same-origin',cache:'no-store'}),2500);if(!st.ok)return null;return st.json()}
 MKT.ready=(async()=>{
  if(!/^https?:$/.test(location.protocol))return;
  try{
-  const st=await withTimeout(fetch('api/status',{credentials:'same-origin',cache:'no-store'}),2500);
-  if(!st.ok)return;const s=await st.json();MKT.server=true;if(!s.access)return;
+  const s=await status();if(!s)return;MKT.server=true;if(!s.access)return;
   for(const sym of s.symbols||[]){const r=await withTimeout(fetch('api/state?sym='+sym,{credentials:'same-origin',cache:'no-store'}),4000);
    if(!r.ok)continue;const j=await r.json();if(j.waiting||!j.bars||!j.bars.length){MKT.waiting=j.delayMin||true;continue}
-   cache[sym]=fromServer(j);MKT.liveSyms.push(sym);
-   const ws=new WebSocket(new URL('ws',location.href).href.replace(/^http/,'ws'));
-   ws.onopen=()=>ws.send(JSON.stringify({sym}));ws.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.bars&&d.bars.length)fromServer(d,cache[sym])}catch(_){}}}
+   cache[sym]=fromServer(j);MKT.liveSyms.push(sym);openWS(sym)}
   if(MKT.liveSyms.length){MKT.live=true;document.documentElement.classList.add('live');
    const m=cache[MKT.liveSyms[0]];if(m.delayed){const b=document.createElement('div');b.className='delaybar';b.innerHTML=N.L(`عرض متأخر ${m.delayMin} دقيقة. اشترك للبيانات اللحظية.`,`Delayed ${m.delayMin} minutes. Subscribe for real-time data.`);document.getElementById('hdr')?.after(b)}}
  }catch(e){}
-})().then(()=>{if(MKT.live)return;const b=document.createElement('div');b.className='demobar';b.innerHTML=N.L('عرض تجريبي: الأسعار مُحاكاة وليست بيانات سوق حقيقية.','Demo preview: prices are simulated, not real market data.')+(N.session().open?'':' '+N.L('السوق مغلق، والأرقام مجمّدة عند إغلاق آخر جلسة.','The market is closed; numbers are frozen at the last session close.'));document.getElementById('hdr')?.after(b)});
+})().then(()=>{
+ /* keep watching the server: live data arriving, symbols changing after a source switch */
+ if(MKT.server)setInterval(async()=>{try{const s=await status();if(!s||!s.access)return;
+   const now=(s.symbols||[]).filter(x=>s.updated&&s.updated[x]).sort().join();
+   if(!MKT.live&&now)MKT.safeReload();                                   // the feed came up after this page opened
+   else if(MKT.live&&now&&now!==MKT.liveSyms.slice().sort().join())MKT.safeReload();  // a different source, different symbols
+  }catch(e){}},15000);
+ /* a new trading day: start fresh */
+ const day0=N.nyParts().date;setInterval(()=>{if(N.nyParts().date!==day0)MKT.safeReload()},60000);
+ if(MKT.live)return;
+ const b=document.createElement('div');b.className='demobar';document.getElementById('hdr')?.after(b);
+ const txt=()=>{b.innerHTML=N.L('عرض تجريبي: الأسعار مُحاكاة وليست بيانات سوق حقيقية.','Demo preview: prices are simulated, not real market data.')+(N.session().open?'':' '+N.L('السوق مغلق، والأرقام مجمّدة عند إغلاق آخر جلسة.','The market is closed; numbers are frozen at the last session close.'))};
+ txt();setInterval(txt,30000);document.addEventListener('langchange',txt)});
 MKT.ttime=t=>{const hh=9+Math.floor((30+t)/60),mm=(30+t)%60;return `${hh}:${String(mm).padStart(2,'0')}`};
 })();

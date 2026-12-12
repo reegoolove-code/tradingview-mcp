@@ -457,15 +457,29 @@ async def run(market: Market, unds, app_key, app_secret, python=None, **_):
         await asyncio.sleep(10)
 
 
-async def run_news(api_factory, emit, regions=("US",), keywords=(), cal_every=300, news_every=30):
-    """News worker: economic calendar every 5 minutes, headlines every 30 seconds."""
-    api, last_cal = None, 0.0
+def release_due(calendar, now_ms=None, before_min=2, after_min=20) -> bool:
+    """True when an event is about to come out, or came out recently without its actual number yet."""
+    from ..news import norm_event
+    now_ms = now_ms or time.time() * 1000
+    for raw in calendar:
+        e = norm_event(raw) if isinstance(raw, dict) else None
+        if e and e["actual"] is None and e["forecast"] is not None and \
+                -before_min * 60000 <= now_ms - e["at"] <= after_min * 60000:
+            return True
+    return False
+
+
+async def run_news(api_factory, emit, regions=("US",), keywords=(), cal_every=300, news_every=30, hot_every=20):
+    """News worker: economic calendar every 5 minutes (every 20 seconds around a release),
+    headlines every 30 seconds."""
+    api, last_cal, cal = None, 0.0, []
     while True:
         try:
             if api is None:
                 api = await asyncio.to_thread(api_factory)
                 emit({"status": "live (Webull news)"})
-            if time.monotonic() - last_cal >= cal_every:
+            every = hot_every if release_due(cal) else cal_every
+            if time.monotonic() - last_cal >= every:
                 day = ny_now().date()
                 start, end = (day - timedelta(days=day.weekday())).isoformat(), (day + timedelta(days=13 - day.weekday())).isoformat()
                 cal = []
@@ -486,7 +500,7 @@ async def run_news(api_factory, emit, regions=("US",), keywords=(), cal_every=30
             emit({"status": f"Webull news error: {type(e).__name__}: {e}"[:200]})
             api = None
             await asyncio.sleep(30)
-        await asyncio.sleep(news_every)
+        await asyncio.sleep(min(news_every, hot_every) if release_due(cal) else news_every)
 
 
 def _news_worker():
