@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="l-ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>US market holidays · Nabd SPX</title>
+<meta name="claude:search" content="Nabd SPX US market holidays page: NYSE and Nasdaq full closures and early closes for 2026 and 2027 in Arabic and English, with a live countdown to the next closure, Saudi and New York clocks, regular trading hours converted to Saudi time, and a year-by-year list marking past and upcoming days. Like a stock market holiday calendar.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+main{padding-bottom:48px}
+.top{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:stretch;margin-top:8px}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+.cdw{background:linear-gradient(135deg,#16304f,var(--s1));border:1px solid rgba(77,163,255,.35);border-radius:14px;padding:24px}
+.cd{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0 10px;direction:ltr}
+.cd div{background:rgba(11,15,20,.55);border-radius:10px;padding:12px 6px;text-align:center}
+.cd b{display:block;font-size:clamp(26px,4vw,40px);font-variant-numeric:tabular-nums}
+.cd span{font-size:12px;color:var(--mute)}
+.clocks{display:grid;gap:12px}
+.clk{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:16px}
+.clk b{font-size:30px;display:block}
+.hl{display:grid;gap:10px;margin-top:16px}
+.hd{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:16px;align-items:center;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.hd .dt{text-align:center;line-height:1.1}.hd .dt b{font-size:26px;display:block}.hd .dt span{font-size:13px;color:var(--mute)}
+.hd.past{opacity:.5}.hd.nx{border-color:var(--up);box-shadow:0 0 0 1px var(--up) inset}
+@media(max-width:520px){.hd{grid-template-columns:56px minmax(0,1fr)}.hd .st{grid-column:2}}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+<div class="wrap ph" style="padding-bottom:0">
+ <h1><span class="ar">إجازات السوق الأمريكي</span><span class="en">US market holidays</span></h1>
+ <p class="lead"><span class="ar">مواعيد إغلاق بورصة نيويورك وناسداك، وأوقات التداول بتوقيت السعودية. الإغلاق المبكر يكون الساعة 1:00 ظهراً بتوقيت نيويورك.</span><span class="en">NYSE and Nasdaq closures, and trading hours on Saudi time. Early closes are at 1:00 pm New York time.</span></p>
+ <div class="top">
+  <div class="cdw" id="cdw"></div>
+  <div class="clocks">
+   <div class="clk"><div class="small mute"><span class="ar">توقيت الرياض</span><span class="en">Riyadh time</span></div><b class="num" id="ck1">--:--:--</b></div>
+   <div class="clk"><div class="small mute"><span class="ar">توقيت نيويورك</span><span class="en">New York time</span></div><b class="num" id="ck2">--:--:--</b><div class="small" id="sess"></div></div>
+  </div>
+ </div>
+</div>
+<section style="border:0;padding-top:28px">
+ <div class="wrap">
+  <div class="kpis" id="cnt"></div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:28px">
+   <h2 style="margin:0"><span class="ar">التقويم</span><span class="en">Calendar</span></h2>
+   <div class="seg" role="group" aria-label="Year" id="yrs"><button data-y="2026">2026</button><button data-y="2027">2027</button></div>
+  </div>
+  <div class="hl" id="hl"></div>
+  <p class="note"><span class="ar">المصدر: جدول بورصة نيويورك المعلن. تحقّق دائماً من الموقع الرسمي قبل التداول.</span><span class="en">Source: the NYSE published schedule. Always confirm on the official site before trading.</span></p>
+ </div>
+</section>
+</main>
+<footer id="ftr"></footer>
+<script src="assets/site.js"></script><script src="assets/market.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{L}=N;
+const today=N.nyParts().date;let yr=today.slice(0,4)>='2027'?'2027':'2026';
+const MON=[['يناير','Jan'],['فبراير','Feb'],['مارس','Mar'],['أبريل','Apr'],['مايو','May'],['يونيو','Jun'],['يوليو','Jul'],['أغسطس','Aug'],['سبتمبر','Sep'],['أكتوبر','Oct'],['نوفمبر','Nov'],['ديسمبر','Dec']];
+const WD=[['الأحد','Sunday'],['الاثنين','Monday'],['الثلاثاء','Tuesday'],['الأربعاء','Wednesday'],['الخميس','Thursday'],['الجمعة','Friday'],['السبت','Saturday']];
+const ksa=d=>d.toLocaleTimeString('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit'});
+const next=()=>N.HOLIDAYS.find(h=>h[0]>=today);
+function list(){const nx=next();
+ $('#hl').innerHTML=N.HOLIDAYS.filter(h=>h[0].startsWith(yr)).map(h=>{const [d,early,ar,en]=h;const dt=new Date(d+'T12:00:00Z');const past=d<today;
+  const st=early?`<span class="tag gold">${L('إغلاق مبكر','Early close')} · <span class="num">${ksa(N.nyInstant(d,'13:00'))}</span> KSA</span>`:`<span class="tag dn">${L('مغلق طوال اليوم','Closed all day')}</span>`;
+  return `<div class="hd${past?' past':''}${nx&&nx[0]===d?' nx':''}"><div class="dt"><b class="num">${dt.getUTCDate()}</b><span>${L(...MON[dt.getUTCMonth()])}</span></div>
+  <div><h3 style="margin:0">${L(ar,en)}</h3><div class="small mute">${L(...WD[dt.getUTCDay()])} · <span class="num">${d}</span></div></div><div class="st">${st}${past?` <span class="small mute">${L('انقضت','Passed')}</span>`:''}</div></div>`}).join('');
+ const y=N.HOLIDAYS.filter(h=>h[0].startsWith(yr));
+ $('#cnt').innerHTML=[[L('أيام إغلاق كامل','Full closures'),y.filter(h=>!h[1]).length,'dn'],[L('أيام إغلاق مبكر','Early closes'),y.filter(h=>h[1]).length,'gold'],[L('المتبقي هذا العام','Left this year'),y.filter(h=>h[0]>=today).length,'up'],
+  [L('ساعات التداول بتوقيت السعودية','Trading hours, Saudi time'),`${ksa(N.nyInstant(today,'09:30'))}–${ksa(N.nyInstant(today,'16:00'))}`,'']].map(([k,v,c])=>`<div class="kpi"><div class="k">${k}</div><div class="v num ${c}">${v}</div></div>`).join('');
+ $$('#yrs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.y===yr))}
+$$('#yrs button').forEach(b=>b.onclick=()=>{yr=b.dataset.y;list()});
+function tick(){const nx=next();$('#ck1').textContent=N.clock('Asia/Riyadh');$('#ck2').textContent=N.clock('America/New_York');
+ const s=N.session();$('#sess').innerHTML=s.open?`<span class="up">${L('السوق مفتوح الآن','Market is open now')}</span>`:`<span class="mute">${L('السوق مغلق الآن','Market is closed now')}</span>`;
+ if(!nx){$('#cdw').innerHTML=`<h3>${L('لا إجازات متبقية في الجدول','No holidays left in the schedule')}</h3>`;return}
+ const at=nx[1]?N.nyInstant(nx[0],'13:00'):N.nyInstant(nx[0],'00:00');const sec=Math.max(0,Math.floor((at-new Date())/1000));
+ const parts=[[Math.floor(sec/86400),L('يوم','days')],[Math.floor(sec%86400/3600),L('ساعة','hours')],[Math.floor(sec%3600/60),L('دقيقة','min')],[sec%60,L('ثانية','sec')]];
+ const dt=new Date(nx[0]+'T12:00:00Z');
+ $('#cdw').innerHTML=`<div class="small mute">${L('الإجازة القادمة للسوق الأمريكي','Next US market holiday')}</div><h2 style="margin:6px 0 0">${L(nx[2],nx[3])}</h2>
+ <div class="small mute">${L(...WD[dt.getUTCDay()])} · <span class="num">${nx[0]}</span></div>
+ <div class="cd">${parts.map(([v,l])=>`<div><b>${String(v).padStart(2,'0')}</b><span>${l}</span></div>`).join('')}</div>
+ ${nx[1]?`<span class="tag gold">${L('إغلاق مبكر الساعة','Early close at')} <span class="num">${ksa(at)}</span> ${L('بتوقيت السعودية','Saudi time')}</span>`:`<span class="tag dn">${L('مغلق طوال اليوم','Closed all day')}</span>`}`}
+list();tick();setInterval(tick,1000);
+document.getElementById('tape').innerHTML=MKT.tapeHTML(MKT.get('SPX'));
+}
+</script>
+</body>
+</html>

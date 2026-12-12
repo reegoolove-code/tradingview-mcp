@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="l-ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Economic calendar · Nabd SPX</title>
+<meta name="claude:search" content="Nabd SPX economic calendar: a dark weekly list of US economic releases and Fed speeches in Arabic and English, with Saudi and New York times, impact level, forecast, previous and actual values, filters by day, impact and type, a countdown to the next high-impact release, and expandable notes on each release's effect on SPX, gold, the dollar and oil. Sample schedule.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+main{padding-bottom:48px}
+.top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:20px;align-items:stretch}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+.next{background:linear-gradient(135deg,#3a1d24,var(--s1));border:1px solid rgba(255,90,99,.35)}
+.cd{font-size:34px;font-weight:700;margin:6px 0}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin:20px 0 12px}
+.days button{flex:none;min-height:56px;min-width:84px;border:1px solid var(--line);border-radius:10px;background:var(--s1);display:grid;place-items:center;line-height:1.2;padding:6px 10px;color:var(--mute)}
+.days button b{font-size:18px;color:var(--ink)}
+.days button[aria-pressed=true]{border-color:var(--up);background:rgba(77,163,255,.1)}
+.filt{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.ev{display:grid;grid-template-columns:92px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.ev .tm{font-weight:700;font-size:17px}.ev .tm small{display:block;color:var(--dim);font-weight:400;font-size:12px}
+.ev h3{font-size:17px;margin:0 0 6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.vals{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--mute)}.vals b{color:var(--ink)}
+.stars{color:var(--gold);letter-spacing:1px;font-size:13px}
+.ev details{margin-top:8px}.ev summary{cursor:pointer;color:var(--up);font-size:14px;min-height:32px;display:inline-flex;align-items:center}
+.eff{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:10px}
+.eff div{background:var(--s2);border-radius:8px;padding:12px;font-size:14px}.eff b{display:block;margin-bottom:4px}
+.eff .u{color:var(--up)}.eff .d{color:var(--dn)}
+.ev.past{opacity:.7}
+@media(max-width:520px){.ev{grid-template-columns:minmax(0,1fr);gap:6px}}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+<div class="wrap ph" style="padding-bottom:0">
+ <span class="demo"><span class="ar">جدول نموذجي للعرض</span><span class="en">Sample schedule for this demo</span></span>
+ <div class="top">
+  <div>
+   <h1><span class="ar">التقويم الاقتصادي الأمريكي</span><span class="en">US economic calendar</span></h1>
+   <p class="lead"><span class="ar">أحداث الأسبوع بتوقيت السعودية ونيويورك، مع شرح أثر كل خبر إذا جاء أعلى أو أقل من المتوقع على SPX والذهب والدولار والنفط.</span><span class="en">This week's events on Saudi and New York time, with what each release means for SPX, gold, the dollar and oil if it comes in above or below forecast.</span></p>
+   <div class="kpis" id="cnt"></div>
+  </div>
+  <div class="panel next" id="nx"></div>
+ </div>
+ <div class="days" id="days" role="group" aria-label="Day"></div>
+ <div class="filt">
+  <div class="seg" role="group" aria-label="Impact" id="imp"><button data-i="3" aria-pressed="true"><span class="ar">عالي</span><span class="en">High</span> ★★★</button><button data-i="2" aria-pressed="true"><span class="ar">متوسط</span><span class="en">Medium</span> ★★</button><button data-i="1" aria-pressed="true"><span class="ar">منخفض</span><span class="en">Low</span> ★</button></div>
+  <div class="seg" role="group" aria-label="Type" id="typ"><button data-t="all" aria-pressed="true"><span class="ar">الكل</span><span class="en">All</span></button><button data-t="data" aria-pressed="false"><span class="ar">بيانات</span><span class="en">Data</span></button><button data-t="speech" aria-pressed="false"><span class="ar">خطابات</span><span class="en">Speeches</span></button></div>
+ </div>
+</div>
+<div class="wrap"><div class="panel" id="list"></div></div>
+</main>
+<footer id="ftr"></footer>
+<script src="assets/site.js"></script><script src="assets/market.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{L,esc}=N;
+/* day offset (0=Mon..4=Fri), ET time, impact, type, name ar/en, forecast, previous, unit, what it is, effects if HIGHER than forecast [spx,gold,usd,oil] (+1 up / -1 down / 0 little) */
+const EV=[
+ [0,'08:30',2,'data','مؤشر نيويورك الصناعي','Empire State Manufacturing',4.5,2.8,'','يقيس نشاط المصانع في ولاية نيويورك، وهو أول قراءة صناعية في الشهر.','Measures factory activity in New York State; the first manufacturing read of the month.',[1,-1,1,0]],
+ [0,'10:00',1,'speech','خطاب عضو في الفيدرالي','Fed governor speech',null,null,'','تصريحات حول التضخم والفائدة قد تحرّك التوقعات.','Comments on inflation and rates can shift expectations.',[0,0,0,0]],
+ [1,'08:30',3,'data','مبيعات التجزئة (شهري)','Retail Sales m/m',0.4,0.2,'%','إنفاق المستهلك الذي يمثل نحو ثلثي الاقتصاد الأمريكي.','Consumer spending, about two thirds of the US economy.',[1,-1,1,1]],
+ [1,'09:15',2,'data','الإنتاج الصناعي','Industrial Production m/m',0.2,-0.1,'%','إنتاج المصانع والمناجم والمرافق.','Output of factories, mines and utilities.',[1,0,1,1]],
+ [2,'08:30',2,'data','بدايات الإسكان','Housing Starts',1.32,1.29,'M','عدد المنازل الجديدة التي بدأ بناؤها، مؤشر على قطاع العقار.','New homes started; a gauge of the housing sector.',[1,0,1,0]],
+ [2,'10:30',2,'data','مخزونات النفط الخام','Crude Oil Inventories',-1.8,-3.1,'M','تغيّر مخزون النفط الأسبوعي في الولايات المتحدة.','Weekly change in US crude stocks.',[0,0,0,-1]],
+ [2,'14:00',3,'data','قرار الفائدة الفيدرالي','Fed interest rate decision',3.50,3.75,'%','قرار الفيدرالي بشأن سعر الفائدة، أهم حدث للأسواق.','The Fed\'s rate decision, the biggest scheduled market event.',[-1,-1,1,0]],
+ [2,'14:30',3,'speech','المؤتمر الصحفي لرئيس الفيدرالي','Fed Chair press conference',null,null,'','نبرة رئيس الفيدرالي حول المسار القادم للفائدة.','The Chair\'s tone on the path of rates.',[0,0,0,0]],
+ [3,'08:30',3,'data','طلبات إعانة البطالة','Initial Jobless Claims',225,231,'K','عدد المتقدمين الجدد لإعانة البطالة أسبوعياً.','New weekly filings for unemployment benefits.',[-1,1,-1,-1]],
+ [3,'08:30',2,'data','مؤشر فيلادلفيا الصناعي','Philadelphia Fed Index',-2.0,-5.8,'','نشاط المصانع في منطقة فيلادلفيا.','Factory activity in the Philadelphia region.',[1,-1,1,0]],
+ [4,'08:30',3,'data','نفقات الاستهلاك الشخصي الأساسية','Core PCE Price Index m/m',0.2,0.3,'%','مقياس التضخم المفضل لدى الفيدرالي.','The Fed\'s preferred inflation gauge.',[-1,-1,1,0]],
+ [4,'10:00',2,'data','ثقة المستهلك (ميشيغان)','UoM Consumer Sentiment',53.5,51.0,'','نظرة المستهلكين للاقتصاد وتوقعات التضخم.','Consumer outlook and inflation expectations.',[1,0,1,0]],
+ [4,'13:00',1,'data','عدد حفارات النفط (بيكر هيوز)','Baker Hughes oil rig count',null,470,'','عدد منصات الحفر العاملة، مؤشر على الإنتاج المستقبلي.','Active rigs; a pointer to future output.',[0,0,0,-1]]];
+const ASSET=[['SPX','SPX'],['الذهب','Gold'],['الدولار','Dollar'],['النفط','Oil']];
+const eff=(d,hi)=>{const v=hi?d:-d;return v>0?['u',L('صعود','Up')]:v<0?['d',L('هبوط','Down')]:['',L('أثر محدود','Little effect')]};
+/* dates: this trading week, or next week on weekends */
+const today=N.nyParts();const td=new Date(today.date+'T12:00:00Z');let dow=(td.getUTCDay()+6)%7;
+const mon=new Date(td);mon.setUTCDate(td.getUTCDate()-(dow>4?dow-7:dow));
+const lastEv=EV.reduce((a,e)=>e[0]*1440+ +e[1].slice(0,2)*60+ +e[1].slice(3)>a[0]*1440+ +a[1].slice(0,2)*60+ +a[1].slice(3)?e:a);
+if(dow<=4){const d0=new Date(mon);d0.setUTCDate(mon.getUTCDate()+lastEv[0]);if(N.nyInstant(d0.toISOString().slice(0,10),lastEv[1])<new Date()){mon.setUTCDate(mon.getUTCDate()+7);dow=0}}
+const dayDate=i=>{const d=new Date(mon);d.setUTCDate(mon.getUTCDate()+i);return d.toISOString().slice(0,10)};
+const nyInstant=N.nyInstant;
+const events=EV.map((e,id)=>{const date=dayDate(e[0]);const at=nyInstant(date,e[1]);const past=at<new Date();
+ const actual=past&&e[6]!=null?+(e[6]+(Math.sin(id*7.3)*Math.abs(e[6]||1)*0.15)).toFixed(e[6]%1?2:0):null;return {id,day:e[0],date,at,et:e[1],imp:e[2],type:e[3],ar:e[4],en:e[5],fc:e[6],pv:e[7],u:e[8],dar:e[9],den:e[10],fx:e[11],past,actual}});
+let day=Math.min(4,Math.max(0,dow>4?0:dow)),imps=new Set([1,2,3]),type='all';
+const DN=[['الاثنين','Mon'],['الثلاثاء','Tue'],['الأربعاء','Wed'],['الخميس','Thu'],['الجمعة','Fri']];
+const ksa=d=>d.toLocaleTimeString('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit'});
+function days(){$('#days').innerHTML=DN.map(([a,e],i)=>`<button data-d="${i}" aria-pressed="${i===day}">${L(a,e)}<b class="num">${dayDate(i).slice(8)}</b></button>`).join('');$$('#days button').forEach(b=>b.onclick=()=>{day=+b.dataset.d;days();list()})}
+const fmt=(v,u)=>v==null?'—':v+u;
+function list(){const rows=events.filter(e=>e.day===day&&imps.has(e.imp)&&(type==='all'||e.type===type));
+ const c=[3,2,1].map(i=>events.filter(e=>e.day===day&&e.imp===i).length);
+ $('#cnt').innerHTML=[[L('أحداث اليوم','Events'),events.filter(e=>e.day===day).length,''],[L('عالي التأثير','High impact'),c[0],'dn'],[L('متوسط','Medium'),c[1],'gold'],[L('منخفض','Low'),c[2],'mute']].map(([k,v,cl])=>`<div class="kpi"><div class="k">${k}</div><div class="v num ${cl}">${v}</div></div>`).join('');
+ $('#list').innerHTML=rows.length?rows.map(e=>`<article class="ev${e.past?' past':''}"><div class="tm num">${ksa(e.at)}<small>KSA · ${e.et} NY</small></div><div>
+  <h3>${L(esc(e.ar),esc(e.en))}<span class="stars">${'★'.repeat(e.imp)}</span>${e.type==='speech'?`<span class="tag">${L('خطاب','Speech')}</span>`:''}${e.past?`<span class="tag">${L('صدر','Released')}</span>`:''}</h3>
+  ${e.type==='data'?`<div class="vals"><span>${L('المتوقع','Forecast')} <b class="num">${fmt(e.fc,e.u)}</b></span><span>${L('السابق','Previous')} <b class="num">${fmt(e.pv,e.u)}</b></span><span>${L('الفعلي','Actual')} <b class="num ${e.actual!=null&&e.fc!=null?(e.actual>=e.fc?'up':'dn'):''}">${fmt(e.actual,e.u)}</b></span></div>`:''}
+  <details><summary>${L('الأثر على الأسواق','Effect on markets')}</summary><p class="small mute" style="margin:8px 0 0">${L(esc(e.dar),esc(e.den))}</p>
+  ${e.fx.some(x=>x)?`<div class="eff">${ASSET.map(([a,en],i)=>{const [hc,ht]=eff(e.fx[i],true),[lc,lt]=eff(e.fx[i],false);return `<div><b>${L(a,en)}</b>${L('أعلى من المتوقع:','Above forecast:')} <span class="${hc}">${ht}</span><br>${L('أقل من المتوقع:','Below forecast:')} <span class="${lc}">${lt}</span></div>`}).join('')}</div>`:`<p class="small mute">${L('الأثر يعتمد على نبرة المتحدث: نبرة متشددة تضغط على الأسهم والذهب وتدعم الدولار.','The effect depends on tone: a hawkish tone weighs on stocks and gold and supports the dollar.')}</p>`}
+  </details></div></article>`).join(''):`<p class="mute">${L('لا أحداث بهذه الفلاتر.','No events match these filters.')}</p>`}
+function next(){const n=events.filter(e=>e.imp===3&&e.at>new Date()).sort((a,b)=>a.at-b.at)[0];
+ if(!n){$('#nx').innerHTML=`<h3>${L('لا أحداث عالية التأثير متبقية هذا الأسبوع','No high-impact events left this week')}</h3>`;return}
+ const s=Math.max(0,Math.floor((n.at-new Date())/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),mi=Math.floor(s%3600/60),se=s%60;
+ $('#nx').innerHTML=`<div class="small mute">${L('الحدث عالي التأثير القادم','Next high-impact event')}</div><h3 style="margin-top:6px">${L(esc(n.ar),esc(n.en))}</h3><div class="cd num">${d}d ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}:${String(se).padStart(2,'0')}</div><div class="small mute num">${n.date} · ${ksa(n.at)} KSA</div>`}
+$$('#imp button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;imps.has(i)?imps.delete(i):imps.add(i);b.setAttribute('aria-pressed',imps.has(i));list()});
+$$('#typ button').forEach(b=>b.onclick=()=>{type=b.dataset.t;$$('#typ button').forEach(o=>o.setAttribute('aria-pressed',o===b));list()});
+const m=MKT.get('SPX');
+days();list();next();document.getElementById('tape').innerHTML=MKT.tapeHTML(m);setInterval(next,1000);
+}
+</script>
+</body>
+</html>

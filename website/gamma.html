@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="l-ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gamma curve · Nabd SPX</title>
+<meta name="claude:search" content="Nabd SPX gamma curve page: a dark chart of total dealer gamma exposure (GEX) for same-day SPX options across hypothetical prices, shaded blue where positive and red where negative, with the gamma flip and spot marked, a per-strike bar view of calls and puts, key figures and a plain explanation of how to read it. Bilingual Arabic and English; data is simulated.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+main{padding-bottom:48px}
+#curve{height:clamp(340px,44vw,520px)}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 16px}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:800px){.how{grid-template-columns:minmax(0,1fr)}}
+.how div{border-top:2px solid var(--c);padding-top:12px}.how p{color:var(--mute);font-size:15px;margin:0}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+<div class="wrap ph" style="padding-bottom:0">
+ <span class="demo"><span class="ar">عرض تجريبي · بيانات مُحاكاة</span><span class="en">Demo · simulated data</span></span>
+ <h1 id="ttl"></h1>
+ <p class="lead"><span class="ar">إجمالي تعرّض الجاما لدى صانعي السوق في عقود اليوم (0DTE) عند كل سعر افتراضي لـ SPX. حيث يقطع المنحنى الصفر تقع نقطة الانقلاب.</span><span class="en">Dealers' total gamma exposure in today's (0DTE) contracts at every hypothetical SPX price. Where the curve crosses zero is the gamma flip.</span></p>
+ <div class="bar">
+  <div class="seg" role="group" aria-label="View" id="vw"><button data-v="curve" aria-pressed="true"><span class="ar">المنحنى</span><span class="en">Curve</span></button><button data-v="strike" aria-pressed="false"><span class="ar">حسب سعر التنفيذ</span><span class="en">By strike</span></button></div>
+  <div class="seg" role="group" aria-label="Expiry" id="ex"><button data-e="0" aria-pressed="true">0DTE</button><button data-e="5" aria-pressed="false"><span class="ar">أسبوعي</span><span class="en">Weekly</span></button><button data-e="30" aria-pressed="false"><span class="ar">شهري</span><span class="en">Monthly</span></button></div>
+ </div>
+</div>
+<div class="wrap"><div class="kpis" id="kpis"></div></div>
+<div class="wrap" style="margin-top:20px">
+ <div class="panel" id="pc"><svg id="curve" class="chart" role="img" aria-label="Gamma exposure curve"></svg></div>
+ <div class="panel" id="ps" hidden>
+  <div class="seg" role="group" aria-label="Split" id="md" style="margin-bottom:12px"><button data-m="net" aria-pressed="true"><span class="ar">الصافي</span><span class="en">Net</span></button><button data-m="split" aria-pressed="false"><span class="ar">كول / بوت</span><span class="en">Calls / puts</span></button></div>
+  <div class="strh"><span>Strike</span><span>− Put</span><span>Call +</span></div><div class="strk" id="strk"></div>
+ </div>
+ <p class="note" id="upd"></p>
+</div>
+<section style="margin-top:28px">
+ <div class="wrap">
+  <h2><span class="ar">كيف تقرأ المنحنى</span><span class="en">How to read the curve</span></h2>
+  <div class="how">
+   <div style="--c:var(--up)"><h3><span class="ar">المنطقة الزرقاء: جاما موجبة</span><span class="en">Blue: positive gamma</span></h3><p><span class="ar">صانع السوق يبيع عند الصعود ويشتري عند الهبوط ليبقى متوازناً، فتضيق الحركة ويميل السعر للارتداد نحو المستويات الكبيرة.</span><span class="en">Dealers sell into rallies and buy dips to stay hedged, so ranges narrow and price tends to revert toward big strikes.</span></p></div>
+   <div style="--c:var(--dn)"><h3><span class="ar">المنطقة الحمراء: جاما سالبة</span><span class="en">Red: negative gamma</span></h3><p><span class="ar">التحوّط يسير مع الاتجاه: بيع عند الهبوط وشراء عند الصعود، فتتسع الحركة وتزداد احتمالات الانطلاق.</span><span class="en">Hedging goes with the move: selling into drops and buying into rallies, so ranges widen and breakouts become likelier.</span></p></div>
+   <div style="--c:var(--gold)"><h3><span class="ar">الخط الذهبي: الانقلاب</span><span class="en">Gold line: the flip</span></h3><p><span class="ar">كلما اقترب السعر من نقطة الانقلاب زادت حساسية السوق. كسرها بإغلاق واضح يغيّر طبيعة الجلسة.</span><span class="en">The closer price is to the flip, the more sensitive the market. A clean close through it changes the character of the session.</span></p></div>
+  </div>
+  <p class="small mute" style="margin-top:20px"><span class="ar">المعادلة: GEX = جاما × العقود المفتوحة × 100 × السعر² × 1%، الكول موجب والبوت سالب (افتراض أن الصانع مشترٍ للكول وبائع للبوت).</span><span class="en">Formula: GEX = gamma × open interest × 100 × spot² × 1%, calls positive and puts negative (assumes dealers are long calls and short puts).</span></p>
+ </div>
+</section>
+</main>
+<footer id="ftr"></footer>
+<script src="assets/site.js"></script><script src="assets/market.js"></script><script src="assets/charts.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{L,f2,f0,sg}=N;
+const m=MKT.get('SPX');let view='curve',mode='net',extra=0;
+const T=()=>MKT.T()+extra/365;
+$('#ttl').innerHTML=L('منحنى الجاما','Gamma curve')+' <span class="ltr">SPX</span>';
+const seg=(id,fn)=>$$(id+' button').forEach(b=>b.onclick=()=>{$$(id+' button').forEach(o=>o.setAttribute('aria-pressed',o===b));fn(b.dataset);draw()});
+seg('#vw',d=>{view=d.v;$('#pc').hidden=view!=='curve';$('#ps').hidden=view==='curve'});
+seg('#md',d=>{mode=d.m});seg('#ex',d=>{extra=+d.e});
+function draw(){const S=MKT.last(m),pr=MKT.profile(m,T()),bs=MKT.byStrike(m,S,T()),net=bs.reduce((a,b)=>a+b.net,0);
+ const cw=bs.reduce((a,b)=>b.c>a.c?b:a).K,pw=bs.reduce((a,b)=>b.p<a.p?b:a).K,flip=pr.flip??S;
+ const exp=new Date();const K=[[L('السعر','Spot'),f2(S),sg(S-m.prev),S>=m.prev?'up':'dn'],[L('نقطة الانقلاب','Gamma flip'),f0(flip),sg(S-flip)+' pts','gold'],[L('إجمالي GEX','Total GEX'),(net>=0?'+':'−')+'$'+Math.abs(net/1e9).toFixed(2)+'bn',net>=0?L('استقرار','Stability'):L('تقلّب','Volatility'),net>=0?'up':'dn'],
+  [L('جدار الكول','Call wall'),f0(cw),sg(cw-S)+' pts','up'],[L('جدار البوت','Put wall'),f0(pw),sg(pw-S)+' pts','dn'],[L('الاستحقاق','Expiry'),extra?`+${extra}d`:'0DTE',`${Math.round(T()*365*1440)} min`,'mute']];
+ $('#kpis').innerHTML=K.map(([k,v,d,c])=>`<div class="kpi"><div class="k">${k}</div><div class="v num">${v}</div><div class="d num ${c}">${d}</div></div>`).join('');
+ if(view==='curve')CH.curve($('#curve'),m,pr,S);else{const save=MKT.T;MKT.T=T;CH.strikes($('#strk'),m,S,mode,16);MKT.T=save}
+ $('#upd').innerHTML=L('آخر تحديث','Last update')+` <span class="ltr">NY ${N.clock('America/New_York')}</span>`;
+ document.getElementById('tape').innerHTML=MKT.tapeHTML(m)}
+const curveRO=new ResizeObserver(()=>view==='curve'&&draw());curveRO.observe($('#curve'));
+draw();setInterval(()=>{MKT.tick(m);draw()},2000);
+}
+</script>
+</body>
+</html>

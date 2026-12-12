@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="l-ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact · Nabd SPX</title>
+<meta name="claude:search" content="Nabd SPX contact page: dark page in Arabic and English with support channels (WhatsApp, Telegram, email), support hours shown in Saudi and New York time with an open-or-closed indicator, and a message form with validation. Demo form that does not send.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+main{padding-bottom:56px}
+.ch{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:20px}
+.ch .panel b{display:block;font-size:18px;margin-top:4px}
+.ch svg{width:34px;height:34px;margin-bottom:8px}
+form{display:grid;gap:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:600px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+<div class="wrap ph">
+ <h1><span class="ar">تواصل معنا</span><span class="en">Contact us</span></h1>
+ <p class="lead"><span class="ar">فريق الدعم متاح خلال ساعات السوق الأمريكي، ونرد على الرسائل خلال يوم عمل.</span><span class="en">Support is available during US market hours, and we reply to messages within one business day.</span></p>
+ <div class="ch">
+  <div class="panel"><svg viewBox="0 0 24 24" fill="#3ccf91"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 13.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1.1.1-1.7-.1-.4-.1-.9-.3-1.6-.6-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.3 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.7 1.2 1.6 2 1.1.9 2 1.2 2.3 1.4.3.1.4.1.6-.1l.9-1c.2-.3.4-.2.6-.1l2 1c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg><div class="small mute"><span class="ar">واتساب</span><span class="en">WhatsApp</span></div><b class="mute"><span class="ar">أضف رقمك هنا</span><span class="en">Add your number here</span></b></div>
+  <div class="panel"><svg viewBox="0 0 24 24" fill="#4da3ff"><path d="M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm5.9 8.2-2 9.3c-.1.7-.5.8-1.1.5l-3-2.2-1.4 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5c.2-.2-.1-.3-.4-.1l-6.9 4.3-3-.9c-.6-.2-.7-.6.1-1l11.6-4.4c.5-.2 1 .1.9.9z"/></svg><div class="small mute"><span class="ar">تيليغرام</span><span class="en">Telegram</span></div><b class="mute"><span class="ar">أضف قناتك هنا</span><span class="en">Add your channel here</span></b></div>
+  <div class="panel"><svg viewBox="0 0 24 24" fill="none" stroke="#e0b341" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/></svg><div class="small mute"><span class="ar">البريد الإلكتروني</span><span class="en">Email</span></div><b class="mute"><span class="ar">أضف بريد الدعم هنا</span><span class="en">Add your support email here</span></b></div>
+  <div class="panel"><div class="small mute"><span class="ar">ساعات الدعم</span><span class="en">Support hours</span></div><b class="num" id="hrs"></b><div class="small" id="st"></div></div>
+ </div>
+</div>
+<div class="wrap grid2">
+ <div class="panel">
+  <h3><span class="ar">أرسل رسالة</span><span class="en">Send a message</span></h3>
+  <form id="cf" novalidate>
+   <div class="two"><label><span class="ar">الاسم</span><span class="en">Name</span><input id="cN" autocomplete="name"></label><label><span class="ar">البريد الإلكتروني</span><span class="en">Email</span><input id="cE" type="email" autocomplete="email"></label></div>
+   <label><span class="ar">الموضوع</span><span class="en">Subject</span><select id="cS"><option value="sub">Subscriptions · الاشتراكات</option><option value="tech">Technical help · دعم فني</option><option value="data">Data question · سؤال عن البيانات</option><option value="other">Other · أخرى</option></select></label>
+   <label><span class="ar">الرسالة</span><span class="en">Message</span><textarea id="cM"></textarea></label>
+   <div class="err" id="cErr"></div>
+   <button class="btn pri" type="submit"><span class="ar">إرسال</span><span class="en">Send</span></button>
+   <div class="ok" id="cOk" aria-live="polite"></div>
+  </form>
+ </div>
+ <div>
+  <h3><span class="ar">قبل أن تراسلنا</span><span class="en">Before you write</span></h3>
+  <p class="mute"><span class="ar">كثير من الأسئلة لها إجابة في الأكاديمية: كيف تُحسب الجاما، ما معنى الانقلاب، وكيف تقرأ الخريطة الحرارية.</span><span class="en">Many questions are answered in the academy: how gamma is computed, what the flip means and how to read the heat map.</span></p>
+  <a class="btn" href="academy.html"><span class="ar">افتح الأكاديمية</span><span class="en">Open the academy</span></a>
+  <p class="note" style="margin-top:20px"><span class="ar">نبض منصة تحليلية وتعليمية ولا تقدم توصيات استثمارية. للاستشارات المالية تواصل مع مستشار مرخّص.</span><span class="en">Nabd is an analysis and education platform and does not give investment advice. For financial advice, speak to a licensed adviser.</span></p>
+ </div>
+</div>
+</main>
+<footer id="ftr"></footer>
+<script src="assets/site.js"></script><script src="assets/market.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),{L}=N;
+const ksa=d=>d.toLocaleTimeString('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit'});
+const day=N.nyParts().date;
+$('#hrs').textContent=`${ksa(N.nyInstant(day,'09:30'))} – ${ksa(N.nyInstant(day,'16:00'))} KSA`;
+const st=()=>{$('#st').innerHTML=N.session().open?`<span class="up">${L('متاح الآن','Available now')}</span>`:`<span class="mute">${L('خارج ساعات الدعم','Outside support hours')}</span>`};st();setInterval(st,30000);
+$('#cf').addEventListener('submit',e=>{e.preventDefault();const er=$('#cErr');er.innerHTML='';$('#cOk').innerHTML='';
+ if($('#cN').value.trim().length<2)return er.innerHTML=L('أدخل اسمك.','Enter your name.');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('#cE').value))return er.innerHTML=L('أدخل بريداً صحيحاً.','Enter a valid email.');
+ if($('#cM').value.trim().length<10)return er.innerHTML=L('اكتب رسالتك (10 أحرف على الأقل).','Write your message (at least 10 characters).');
+ $('#cOk').innerHTML=L('هذا عرض تجريبي ولم تُرسل الرسالة. اربط النموذج بخدمة البريد لتفعيله.','This is a demo and the message was not sent. Connect the form to your email service to enable it.')});
+document.getElementById('tape').innerHTML=MKT.tapeHTML(MKT.get('SPX'));
+}
+</script>
+</body>
+</html>

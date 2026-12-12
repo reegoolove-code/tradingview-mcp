@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="l-ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heat map · Nabd SPX</title>
+<meta name="claude:search" content="Nabd SPX liquidity heat map: a dark grid of SPX strikes (rows) against 15-minute session slots (columns), each cell coloured blue for positive and red for negative dealer gamma, with the price path traced through the grid, a colour scale bar and hover readouts. Like an options gamma heatmap or liquidity map. Bilingual Arabic and English; data is simulated.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+main{padding-bottom:48px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 16px}
+.hm{display:grid;gap:2px;direction:ltr;font-size:11px;font-variant-numeric:tabular-nums}
+.hm .k{color:var(--mute);text-align:right;padding-right:6px;align-self:center}
+.hm .k.cur{color:var(--ink);font-weight:700}
+.hm .c{height:16px;border-radius:2px;position:relative}
+.hm .c.px{outline:2px solid var(--ink);outline-offset:-1px;z-index:1}
+.hm .t{color:var(--dim);text-align:center;font-size:10px;white-space:nowrap;overflow:hidden}
+.scale{height:12px;border-radius:6px;background:linear-gradient(90deg,#ff5a63,#3a1d24 45%,#18202b 50%,#16304f 55%,#4da3ff);direction:ltr;margin-top:6px}
+.sl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);direction:ltr}
+.insight{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:16px}
+.insight div{background:var(--s2);border-radius:10px;padding:14px}.insight b{font-size:20px}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+<div class="wrap ph" style="padding-bottom:0">
+ <span class="demo"><span class="ar">عرض تجريبي · بيانات مُحاكاة</span><span class="en">Demo · simulated data</span></span>
+ <h1><span class="ar">الخريطة الحرارية للجاما</span><span class="en">Gamma heat map</span> <span class="ltr">SPX</span></h1>
+ <p class="lead"><span class="ar">كل خلية هي تعرّض الجاما عند سعر تنفيذ معيّن في لحظة معيّنة من الجلسة. الأزرق يكبح الحركة، والأحمر يسرّعها، والإطار الأبيض يتتبع مسار السعر.</span><span class="en">Each cell is the gamma exposure at one strike at one moment of the session. Blue dampens moves, red speeds them up, and the white outline traces the price path.</span></p>
+ <div class="bar">
+  <div class="seg" role="group" aria-label="Mode" id="md"><button data-m="net" aria-pressed="true"><span class="ar">الصافي</span><span class="en">Net</span></button><button data-m="c" aria-pressed="false"><span class="ar">الكول</span><span class="en">Calls</span></button><button data-m="p" aria-pressed="false"><span class="ar">البوت</span><span class="en">Puts</span></button></div>
+  <div class="seg" role="group" aria-label="Step" id="st"><button data-s="15" aria-pressed="true">15m</button><button data-s="30" aria-pressed="false">30m</button></div>
+ </div>
+</div>
+<div class="wrap">
+ <div class="panel">
+  <div class="scroll"><div class="hm" id="hm" role="img" aria-label="Gamma heat map"></div></div>
+  <div style="max-width:420px;margin-top:16px"><div class="sl"><span>− GEX</span><span>0</span><span>+ GEX</span></div><div class="scale"></div></div>
+ </div>
+ <div class="insight" id="ins"></div>
+</div>
+</main>
+<footer id="ftr"></footer>
+<script src="assets/site.js"></script><script src="assets/market.js"></script><script src="assets/charts.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{L,f2,f0}=N;
+const m=MKT.get('SPX');let mode='net',step=15;
+const seg=(id,fn)=>$$(id+' button').forEach(b=>b.onclick=()=>{$$(id+' button').forEach(o=>o.setAttribute('aria-pressed',o===b));fn(b.dataset);draw()});
+seg('#md',d=>mode=d.m);seg('#st',d=>step=+d.s);
+const col=(v,mx)=>{const a=Math.min(1,Math.abs(v)/mx)**.7;return v>=0?`rgba(77,163,255,${(.08+a*.92).toFixed(3)})`:`rgba(255,90,99,${(.08+a*.92).toFixed(3)})`};
+let grid=null;
+function draw(){
+ const S=MKT.last(m),ds=10,c0=Math.round(S/ds)*ds;const strikes=[];for(let k=c0+150;k>=c0-150;k-=ds)strikes.push(k);
+ const slots=[];for(let t=step-1;t<m.bars.length;t+=step)slots.push(t);if(slots[slots.length-1]!==m.bars.length-1)slots.push(m.bars.length-1);
+ const cols=slots.map(t=>{const St=m.bars[t].c,Tt=Math.max(5,390-t)/(365*1440);const bs=MKT.byStrike(m,St,Tt);const map={};bs.forEach(b=>map[b.K]=mode==='net'?b.net:mode==='c'?b.c:b.p);return {t,St,map}});
+ let mx=0;cols.forEach(c=>strikes.forEach(k=>mx=Math.max(mx,Math.abs(c.map[k]||0))));
+ const hm=$('#hm');hm.style.gridTemplateColumns=`52px repeat(${cols.length},minmax(10px,1fr))`;hm.style.minWidth=Math.max(300,52+cols.length*12)+'px';
+ let h='';strikes.forEach(k=>{h+=`<div class="k${Math.abs(k-S)<ds/2?' cur':''}">${f0(k)}</div>`;cols.forEach((c,j)=>{const v=c.map[k]||0,px=Math.abs(k-c.St)<ds/2;h+=`<div class="c${px?' px':''}" style="background:${col(v,mx)}" data-k="${k}" data-j="${j}"></div>`})});
+ h+='<div></div>'+cols.map((c,j)=>`<div class="t">${j%(step===15?4:2)===0?MKT.ttime(c.t-step+1):''}</div>`).join('');
+ hm.innerHTML=h;grid={cols,strikes};
+ /* insights */
+ const last=cols[cols.length-1];const best=strikes.reduce((a,k)=>(last.map[k]||0)>(last.map[a]||0)?k:a,strikes[0]);const worst=strikes.reduce((a,k)=>(last.map[k]||0)<(last.map[a]||0)?k:a,strikes[0]);
+ const first=cols[0];const grow=strikes.reduce((a,k)=>((last.map[k]||0)-(first.map[k]||0))>((last.map[a]||0)-(first.map[a]||0))?k:a,strikes[0]);
+ $('#ins').innerHTML=[[L('أقوى تركّز موجب الآن','Strongest positive now'),f0(best),L('مستوى جاذب ومقاوم','Magnet and resistance'),'up'],[L('أقوى تركّز سالب الآن','Strongest negative now'),f0(worst),L('منطقة تسارع محتملة','Possible acceleration zone'),'dn'],[L('أكبر نمو منذ الافتتاح','Biggest build since open'),f0(grow),L('السيولة تتجمع هنا','Liquidity is building here'),'gold'],[L('السعر الحالي','Spot'),f2(S),'NY '+N.clock('America/New_York').slice(0,5),'']].map(([k,v,d,c])=>`<div><div class="small mute">${k}</div><b class="num ${c}">${v}</b><div class="small mute">${d}</div></div>`).join('');
+ document.getElementById('tape').innerHTML=MKT.tapeHTML(m);
+}
+$('#hm').addEventListener('pointermove',e=>{const c=e.target.closest('.c');if(!c||!grid)return CH.tipHide();const col=grid.cols[+c.dataset.j],v=col.map[+c.dataset.k]||0;
+ CH.tipShow(e,`${MKT.ttime(col.t)}  K ${c.dataset.k}  GEX ${(v/1e6).toFixed(0)}M  SPX ${N.f2(col.St)}`)});
+$('#hm').addEventListener('pointerleave',CH.tipHide);
+draw();setInterval(()=>{MKT.tick(m);draw()},3000);
+}
+</script>
+</body>
+</html>

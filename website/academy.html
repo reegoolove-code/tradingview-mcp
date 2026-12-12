@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="l-ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Academy · Nabd SPX</title>
+<meta name="claude:search" content="Nabd SPX academy: twelve bilingual Arabic and English options lessons in three levels, from calls and puts through Greeks, implied volatility and 0DTE to gamma exposure, the gamma flip, options flow and risk management, with a working expected-move calculator and position-size calculator inside the lessons and a page on the Sniper Flow Profile TradingView indicator. Dark course page.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+main{padding-bottom:48px}
+.lvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px 0 8px}
+@media(max-width:860px){.lvls{grid-template-columns:minmax(0,1fr)}}
+.lv{display:block;text-decoration:none;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:20px;border-top:3px solid var(--c)}
+.lv:hover{border-color:var(--c)}
+.lv p{color:var(--mute);font-size:15px;margin:0}
+.lv .n{font-size:13px;color:var(--c);font-weight:600}
+.course{margin-top:40px}
+.course h2{display:flex;align-items:center;gap:12px}
+.course h2 i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+details.x .b p{margin:0 0 10px}
+.calc{background:var(--s2);border-radius:10px;padding:16px;margin-top:10px;color:var(--ink)}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:12px}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px}
+.out div{background:var(--s1);border-radius:8px;padding:10px}.out .k{font-size:12px;color:var(--mute)}.out .v{font-size:20px;font-weight:700}
+.fm{direction:ltr;display:inline-block;background:var(--s1);padding:2px 8px;border-radius:5px;font-size:14px;color:var(--gold)}
+.ind{margin-top:56px}
+.wts{display:grid;gap:9px;margin-top:14px}
+.w{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 2.4em;gap:12px;align-items:center;font-size:15px}
+.w .t{height:12px;background:var(--s3);border-radius:3px;overflow:hidden}.w .t i{display:block;height:100%;background:var(--up)}
+.w b{direction:ltr;text-align:end}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+<div class="wrap ph">
+ <h1><span class="ar">الأكاديمية</span><span class="en">Academy</span></h1>
+ <p class="lead"><span class="ar">اثنا عشر درساً قصيراً في ثلاثة مستويات، من أساسيات عقود الخيارات حتى قراءة تعرّض الجاما وتدفّق الصفقات. كل درس فكرة واحدة.</span><span class="en">Twelve short lessons in three levels, from options basics to reading gamma exposure and trade flow. One idea per lesson.</span></p>
+ <div class="lvls" id="lvls"></div>
+</div>
+<div class="wrap" id="courses"></div>
+<div class="wrap ind" id="indicator">
+ <div class="grid2">
+  <div>
+   <h2>Sniper Flow Profile</h2>
+   <p class="lead"><span class="ar">مؤشرنا على TradingView يجمع ملف الحجم وملف الوقت (TPO) ودلتا التدفّق والتِك. يرصد بداية الاتجاه ثم ينتظر أول ارتداد لنقطة دخول مع وقف وهدفين، والإشارات لا تُعاد رسمها.</span><span class="en">Our TradingView indicator combines volume profile, time profile (TPO), delta flow and tick flow. It spots trend initiation, then waits for the first pullback to give an entry with a stop and two targets. Signals don't repaint.</span></p>
+   <a class="btn pri" href="index.html#plans"><span class="ar">متاح في اشتراك الاحترافي</span><span class="en">Included in Pro</span></a>
+  </div>
+  <div class="panel"><h3><span class="ar">درجة بداية الاتجاه (من 100)</span><span class="en">Trend initiation score (out of 100)</span></h3><div class="wts" id="wts"></div></div>
+ </div>
+</div>
+</main>
+<footer id="ftr"></footer>
+<script src="assets/site.js"></script><script src="assets/market.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),{L,f2,f0}=N;
+const LV=[['beg','var(--ok)',L('مبتدئ','Beginner'),L('لا خبرة مطلوبة: ما هو الخيار، الكول والبوت، وكيف تربح وتخسر.','No experience needed: what an option is, calls and puts, and how you win and lose.')],
+ ['mid','var(--up)',L('متوسط','Intermediate'),L('الإغريقيات، التقلب الضمني وVIX، العقود المفتوحة، وعقود اليوم.','Greeks, implied volatility and VIX, open interest, and same-day contracts.')],
+ ['adv','var(--gold)',L('متقدم','Advanced'),L('تعرّض الجاما، الانقلاب والجدران، تدفّق الصفقات، وإدارة المخاطر.','Gamma exposure, the flip and walls, trade flow, and risk management.')]];
+const P=(ar,en)=>`<p>${L(ar,en)}</p>`;
+const LS={beg:[
+ [L('ما هو عقد الخيار؟','What is an option?'),P('عقد يمنحك الحق، لا الالتزام، في شراء أو بيع أصل بسعر محدد قبل تاريخ محدد. تدفع ثمن هذا الحق ويسمى العلاوة.','A contract that gives you the right, not the obligation, to buy or sell an asset at a set price before a set date. You pay for that right; the price is the premium.')+P('الكول (Call) حق الشراء ويربح إذا صعد السعر. البوت (Put) حق البيع ويربح إذا هبط السعر.','A call is the right to buy and gains when price rises. A put is the right to sell and gains when price falls.')],
+ [L('سعر التنفيذ والاستحقاق والعلاوة','Strike, expiry and premium'),P('سعر التنفيذ هو السعر المتفق عليه. الاستحقاق هو آخر يوم للعقد. العلاوة تتكون من قيمة ذاتية (الربح لو نُفّذ الآن) وقيمة زمنية تتآكل مع اقتراب الاستحقاق.','The strike is the agreed price. Expiry is the contract\'s last day. The premium is intrinsic value (the profit if exercised now) plus time value, which decays toward expiry.')+P('عقد SPX الواحد يمثل 100 ضعف المؤشر، فعلاوة 5.00 تعني 500 دولار.','One SPX contract is 100 times the index, so a 5.00 premium costs $500.')],
+ [L('داخل وعند وخارج المال','In, at and out of the money'),P('الكول داخل المال (ITM) إذا كان السعر فوق سعر التنفيذ، وخارجه (OTM) إذا كان تحته. البوت عكس ذلك. عند المال (ATM) يكون السعر قريباً من سعر التنفيذ.','A call is in the money (ITM) when price is above the strike and out of the money (OTM) below it; puts are the reverse. At the money (ATM) means price is near the strike.')+P('العقود خارج المال أرخص لكن احتمال ربحها أقل، وتفقد قيمتها بسرعة إذا لم يتحرك السعر.','OTM contracts are cheaper but less likely to pay, and lose value fast if price doesn\'t move.')],
+ [L('كيف تربح وتخسر؟','How you win and lose'),P('المشتري يخسر العلاوة كحد أقصى، وربحه مفتوح. البائع يقبض العلاوة كحد أقصى، وخسارته قد تكون كبيرة جداً إن لم يتحوّط.','A buyer can lose at most the premium, with open-ended upside. A seller collects at most the premium and can lose a great deal if unhedged.')+P('لهذا يبدأ المبتدئ بالشراء بمبالغ صغيرة، ولا يبيع عقوداً مكشوفة قبل فهم المخاطر تماماً.','That is why beginners start by buying small, and never sell naked contracts before fully understanding the risk.')]],
+ mid:[
+ [L('الإغريقيات: دلتا، جاما، ثيتا، فيغا','Greeks: delta, gamma, theta, vega'),P('دلتا: كم يتغير سعر العقد لكل نقطة في المؤشر. جاما: كم تتغير الدلتا لكل نقطة. ثيتا: كم يخسر العقد يومياً من مرور الوقت. فيغا: حساسيته للتقلب الضمني.','Delta: how much the contract moves per index point. Gamma: how much delta changes per point. Theta: daily loss from time passing. Vega: sensitivity to implied volatility.')+P('الجاما في أعلى مستوياتها للعقود عند المال وقرب الاستحقاق، وهذا سر أهمية عقود اليوم.','Gamma peaks for at-the-money contracts close to expiry, which is why same-day contracts matter so much.')],
+ [L('التقلب الضمني وVIX والحركة المتوقعة','Implied volatility, VIX and the expected move'),P('التقلب الضمني هو حجم الحركة الذي تسعّره السوق. VIX هو التقلب الضمني لخيارات SPX لمدة 30 يوماً. منه نحسب الحركة المتوقعة:','Implied volatility is the size of move the market is pricing. VIX is the 30-day implied volatility of SPX options. From it we get the expected move:')+`<p><span class="fm">EM = S × IV × √(days / 365)</span></p>`+P('السعر يبقى داخل ±1σ في نحو 68% من الأيام. جرّبها:','Price stays inside ±1σ on roughly 68% of days. Try it:')+`<div class="calc" id="emc"><div class="f"><label>${L('السعر','Price')}<input id="emP" type="number" step="0.25" inputmode="decimal"></label><label>IV / VIX %<input id="emV" type="number" step="0.1" value="15.8" inputmode="decimal"></label><label>${L('الأيام','Days')}<input id="emD" type="number" min="0" value="1" inputmode="numeric"></label></div><div class="out"><div><div class="k">±1σ</div><div class="v num" id="emR"></div></div><div><div class="k">${L('الأعلى','Upper')}</div><div class="v num up" id="emU"></div></div><div><div class="k">${L('الأدنى','Lower')}</div><div class="v num dn" id="emL"></div></div></div></div>`],
+ [L('العقود المفتوحة وحجم التداول','Open interest and volume'),P('حجم التداول هو عدد العقود المتداولة اليوم. العقود المفتوحة هي العقود القائمة التي لم تُغلق بعد، وتُحدَّث مرة يومياً.','Volume is contracts traded today. Open interest is contracts still outstanding, updated once a day.')+P('العقود المفتوحة الكبيرة عند سعر تنفيذ معين تعني تحوّطاً كبيراً لدى الصانع هناك، ولهذا نستخدمها في حساب الجاما.','Large open interest at a strike means large dealer hedging there, which is why we use it to compute gamma.')],
+ [L('عقود اليوم 0DTE','Same-day (0DTE) contracts'),P('عقود تنتهي في نفس يوم التداول. قيمتها الزمنية تتبخر خلال ساعات، وجاماها ترتفع بشدة قرب الإغلاق.','Contracts that expire the same day. Their time value evaporates within hours and their gamma surges near the close.')+P('النتيجة: تحركات حادة في الساعة الأخيرة، وجذب قوي نحو أسعار التنفيذ الكبيرة. لا تحتفظ بها دون وقف خسارة.','The result: sharp moves in the last hour and a strong pull toward big strikes. Never hold them without a stop.')]],
+ adv:[
+ [L('تعرّض الجاما GEX','Gamma exposure (GEX)'),P('صانع السوق يتحوّط ليبقى محايداً. حين يكون مشترياً للجاما يبيع عند الصعود ويشتري عند الهبوط فيكبح الحركة، وحين يكون بائعاً لها يفعل العكس فيسرّعها.','Dealers hedge to stay neutral. Long gamma, they sell rallies and buy dips, damping moves. Short gamma, they do the opposite and accelerate them.')+`<p><span class="fm">GEX = Γ × OI × 100 × S² × 1%</span></p>`+P('نجمعها لكل أسعار التنفيذ، الكول موجب والبوت سالب، لنعرف حجم التحوّط لكل حركة 1%.','We sum it across strikes, calls positive and puts negative, to size the hedge per 1% move.')],
+ [L('الانقلاب والجدران','The flip and the walls'),P('نقطة الانقلاب هي السعر الذي يتحول عنده إجمالي الجاما من موجب إلى سالب. جدار الكول أكبر تركّز للكول ويعمل كمقاومة وجاذب، وجدار البوت أكبر تركّز للبوت ويعمل كدعم.','The flip is the price where total gamma turns from positive to negative. The call wall is the biggest call concentration and acts as resistance and a magnet; the put wall is the biggest put concentration and acts as support.')+P('خطة شائعة: فوق الانقلاب نبيع القمم قرب جدار الكول ونشتري الارتدادات. تحت الانقلاب نتبع الاتجاه ونوسّع الوقف.','A common plan: above the flip, fade highs near the call wall and buy pullbacks. Below the flip, follow the trend and widen stops.')],
+ [L('قراءة تدفّق الصفقات','Reading trade flow'),P('صفقة كبيرة وحدها لا تعني شيئاً. انظر إلى جهة المنفذ (شراء عند سعر الطلب أم بيع عند العرض)، وهل العقد داخل أو خارج المال، وتاريخ الاستحقاق.','One big print means little on its own. Look at the aggressor side (bought at the ask or sold at the bid), whether it is ITM or OTM, and the expiry.')+P('شراء كول أو بيع بوت يُعد صاعداً، وشراء بوت أو بيع كول يُعد هابطاً. الأهم هو الميزان التراكمي لا الصفقة المنفردة.','Buying calls or selling puts reads bullish; buying puts or selling calls reads bearish. The running balance matters more than any single print.')],
+ [L('إدارة المخاطر وحجم المركز','Risk management and position size'),P('لا تخاطر بأكثر من 1% من رأس المال في الصفقة الواحدة، وحدد خسارة يومية قصوى (مثلاً 3%) تتوقف عندها.','Risk no more than 1% of capital per trade, and set a daily loss limit (for example 3%) at which you stop.')+`<p><span class="fm">Size = (Account × Risk%) ÷ (|Entry − Stop| × Multiplier)</span></p>`+`<div class="calc"><div class="f"><label>${L('رأس المال $','Account $')}<input id="psA" type="number" value="25000" step="100" inputmode="decimal"></label><label>${L('المخاطرة %','Risk %')}<input id="psR" type="number" value="1" step="0.1" inputmode="decimal"></label><label>${L('الأداة','Instrument')}<select id="psI"><option value="50">ES ($50/pt)</option><option value="5" selected>MES ($5/pt)</option><option value="1">SPY</option><option value="100">SPX / XSP option ×100</option></select></label><label>${L('الدخول','Entry')}<input id="psE" type="number" step="0.25" inputmode="decimal"></label><label>${L('الوقف','Stop')}<input id="psS" type="number" step="0.25" inputmode="decimal"></label></div><div class="out"><div><div class="k">${L('المخاطرة','Risk')}</div><div class="v num" id="psRk"></div></div><div><div class="k">${L('الكمية','Size')}</div><div class="v num up" id="psQ"></div></div><div><div class="k">${L('هدف 2R','2R target')}</div><div class="v num" id="psT"></div></div></div></div>`]]};
+$('#lvls').innerHTML=LV.map(([id,c,t,d],i)=>`<a class="lv" href="#${id}" style="--c:${c}"><div class="n">${L('المستوى','Level')} <span class="num">${i+1}</span> · <span class="num">4</span> ${L('دروس','lessons')}</div><h3>${t}</h3><p>${d}</p></a>`).join('');
+$('#courses').innerHTML=LV.map(([id,c,t])=>`<div class="course" id="${id}" style="--c:${c}"><h2><i></i>${t}</h2>${LS[id].map(([q,b],j)=>`<details class="x"${id==='beg'&&j===0?' open':''}><summary>${q}</summary><div class="b">${b}</div></details>`).join('')}</div>`).join('');
+const W8=[[L('خارج منطقة القيمة','Beyond value'),25],[L('حجم نسبي','RVOL'),15],[L('نسبة الدلتا','Delta %'),15],[L('جهة VWAP','VWAP side'),10],[L('زخم الدلتا','Delta momentum'),10],[L('دلتا التِك','Tick Δ'),10],[L('كسر الرصيد الأولي','IB break'),10],[L('اندفاع التِك','Tick surge'),5]];
+$('#wts').innerHTML=W8.map(([n,v])=>`<div class="w"><span>${n}</span><span class="t"><i style="width:${v*4}%"></i></span><b>${v}</b></div>`).join('');
+const S=MKT.last(MKT.get('SPX'));$('#emP').value=S.toFixed(2);$('#psE').value=(Math.round(S*4)/4).toFixed(2);$('#psS').value=(Math.round(S*4)/4-10).toFixed(2);
+const calc=()=>{const P=+$('#emP').value,V=+$('#emV').value/100,D=Math.max(+$('#emD').value,0);const r=P*V*Math.sqrt((D||0.5)/365);$('#emR').textContent='±'+f2(r);$('#emU').textContent=f2(P+r);$('#emL').textContent=f2(P-r);
+ const A=+$('#psA').value,R=+$('#psR').value/100,mu=+$('#psI').value,E=+$('#psE').value,St=+$('#psS').value,risk=A*R,per=Math.abs(E-St)*mu;
+ $('#psRk').textContent='$'+f0(risk);$('#psQ').textContent=per>0?Math.floor(risk/per):'—';$('#psT').textContent=per>0?f2(E+(E-St)*2):'—'};
+$('#courses').addEventListener('input',calc);calc();
+document.getElementById('tape').innerHTML=MKT.tapeHTML(MKT.get('SPX'));
+if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
+}
+</script>
+</body>
+</html>

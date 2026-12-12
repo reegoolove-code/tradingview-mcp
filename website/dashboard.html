@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="l-ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monitor · Nabd SPX</title>
+<meta name="claude:search" content="Nabd SPX monitor dashboard: a dark trading terminal for SPX, NDX or SPY with a live-style candlestick chart and gamma levels, key figures, an automatic market read with a bias gauge, a levels table, a live feed of large option trades with filters, gamma exposure by strike and related markets (VIX, dollar, gold, oil, yields). Bilingual Arabic and English; data is simulated.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+main{padding-bottom:48px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 16px}
+#cp{display:flex;flex-direction:column}#chart{flex:1;height:auto;min-height:clamp(320px,40vw,480px)}
+.stack{display:grid;gap:20px;align-content:start}
+.gauge{height:12px;border-radius:6px;background:linear-gradient(90deg,var(--dn),var(--s3) 50%,var(--up));position:relative;margin:12px 0 4px;direction:ltr}
+.gauge i{position:absolute;top:-5px;width:4px;height:22px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}
+.gl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);direction:ltr}
+.read{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px;font-size:15px}
+.read li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;align-items:start}
+.read li::before{content:"";width:10px;height:10px;border-radius:50%;margin-top:7px;background:var(--c,var(--dim))}
+.flowf{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.flowf select{min-height:38px;font-size:14px}
+#flowt tr.new{animation:fl 1.6s}
+@keyframes fl{from{background:rgba(77,163,255,.18)}}
+.imb{display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:10px;direction:ltr}.imb i{display:block;height:100%}
+.macro{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.mc{background:var(--s2);border-radius:10px;padding:14px}
+.mc .v{font-size:22px;font-weight:700}.mc p{font-size:14px;color:var(--mute);margin:6px 0 0}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+<div class="wrap ph" style="padding-bottom:0">
+ <span class="demo"><span class="ar">عرض تجريبي · بيانات مُحاكاة</span><span class="en">Demo · simulated data</span></span>
+ <h1><span class="ar">لوحة الرصد</span><span class="en">Monitor</span> <span class="ltr" id="symt">SPX</span></h1>
+ <div class="bar">
+  <div class="seg" role="group" aria-label="Symbol" id="syms"><button data-s="SPX">SPX</button><button data-s="NDX">NDX</button><button data-s="SPY">SPY</button></div>
+  <div class="seg" role="group" aria-label="Timeframe" id="tfs"><button data-tf="1">1m</button><button data-tf="5">5m</button><button data-tf="15">15m</button></div>
+ </div>
+</div>
+<div class="wrap"><div class="kpis" id="kpis"></div></div>
+
+<div class="wrap grid3" style="margin-top:20px">
+ <div class="panel" id="cp"><h3><span><span class="ar">الشارت والمستويات</span><span class="en">Chart and levels</span></span><small class="ltr" id="clk"></small></h3><svg id="chart" class="chart" role="img" aria-label="Price chart"></svg></div>
+ <div class="stack">
+  <div class="panel">
+   <h3><span class="ar">قراءة السوق</span><span class="en">Market read</span><small id="bias"></small></h3>
+   <div class="gauge"><i id="gi"></i></div><div class="gl"><span><span class="ar">هابط</span><span class="en">Bearish</span></span><span><span class="ar">محايد</span><span class="en">Neutral</span></span><span><span class="ar">صاعد</span><span class="en">Bullish</span></span></div>
+   <ul class="read" id="read"></ul>
+  </div>
+  <div class="panel"><h3><span class="ar">المستويات</span><span class="en">Levels</span></h3>
+   <table><thead><tr><th><span class="ar">المستوى</span><span class="en">Level</span></th><th class="n"><span class="ar">السعر</span><span class="en">Price</span></th><th class="n"><span class="ar">المسافة</span><span class="en">Dist.</span></th></tr></thead><tbody id="lvt"></tbody></table>
+  </div>
+ </div>
+</div>
+
+<div class="wrap grid3" style="margin-top:20px" id="flow">
+ <div class="panel">
+  <h3><span><span class="ar">الصفقات الكبيرة</span><span class="en">Large trades</span></span>
+   <span class="flowf">
+    <span class="seg" role="group" aria-label="Filter" id="ff"><button data-f="all" aria-pressed="true"><span class="ar">الكل</span><span class="en">All</span></button><button data-f="bull" aria-pressed="false"><span class="ar">صاعدة</span><span class="en">Bullish</span></button><button data-f="bear" aria-pressed="false"><span class="ar">هابطة</span><span class="en">Bearish</span></button></span>
+    <select id="minn" aria-label="Minimum notional"><option value="250000">≥ $250K</option><option value="1000000">≥ $1M</option><option value="5000000">≥ $5M</option></select>
+   </span></h3>
+  <div class="small mute"><span class="ar">ميزان القيمة الاسمية (صاعد/هابط) لآخر 40 صفقة</span><span class="en">Notional balance (bullish/bearish) over the last 40 prints</span> · <b class="num" id="imbt"></b></div>
+  <div class="imb" id="imb"></div>
+  <div class="scroll" style="margin-top:12px;max-height:440px;overflow-y:auto">
+   <table><thead><tr><th><span class="ar">الوقت</span><span class="en">Time</span></th><th><span class="ar">العقد</span><span class="en">Contract</span></th><th class="n"><span class="ar">الكمية</span><span class="en">Size</span></th><th class="n"><span class="ar">السعر</span><span class="en">Price</span></th><th class="n"><span class="ar">القيمة</span><span class="en">Notional</span></th><th><span class="ar">النوع</span><span class="en">Type</span></th></tr></thead><tbody id="flowt"></tbody></table>
+  </div>
+ </div>
+ <div class="panel"><h3><span class="ar">الجاما حسب سعر التنفيذ</span><span class="en">Gamma by strike</span><small>$ / 1%</small></h3>
+  <div class="strh"><span>Strike</span><span>−</span><span>+</span></div><div class="strk" id="strk"></div>
+ </div>
+</div>
+
+<div class="wrap" style="margin-top:20px">
+ <div class="panel"><h3><span class="ar">الأسواق المرتبطة وأثرها على المؤشر</span><span class="en">Related markets and their effect on the index</span></h3><div class="macro" id="macro"></div></div>
+</div>
+</main>
+<footer id="ftr"></footer>
+<script src="assets/site.js"></script><script src="assets/market.js"></script><script src="assets/charts.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{L,f2,f0,sg,esc}=N;
+let sym='SPX',tf=5,filt='all',m=MKT.get(sym),trades=[];
+const fromHash=()=>{const h=location.hash.slice(1).toUpperCase();if(MKT.SYM[h])sym=h;m=MKT.get(sym);trades=[];seed();
+ $$('#syms button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===sym));$('#symt').textContent=sym;all()};
+$$('#syms button').forEach(b=>b.onclick=()=>{location.hash=b.dataset.s.toLowerCase()});
+$$('#tfs button').forEach(b=>{b.setAttribute('aria-pressed',+b.dataset.tf===tf);b.onclick=()=>{tf=+b.dataset.tf;$$('#tfs button').forEach(o=>o.setAttribute('aria-pressed',o===b));chart()}});
+$$('#ff button').forEach(b=>b.onclick=()=>{filt=b.dataset.f;$$('#ff button').forEach(o=>o.setAttribute('aria-pressed',o===b));flowT()});
+$('#minn').onchange=flowT;
+const chart=()=>CH.price($('#chart'),m,MKT.levels(m),tf);
+const chartRO=new ResizeObserver(chart);chartRO.observe($('#chart'));
+
+function kpis(lv){const S=lv.S,c=S-m.prev;const K=[[L('السعر','Last'),f2(S),`${sg(c)} (${sg(c/m.prev*100)}%)`,c>=0?'up':'dn'],[L('الحركة المتوقعة','Expected move'),'±'+f2(lv.em),`${f0(S-lv.em)} – ${f0(S+lv.em)}`,'mute'],
+ [L('صافي الجاما','Net gamma'),(lv.net>=0?'+':'−')+'$'+Math.abs(lv.net/1e9).toFixed(2)+'bn',lv.net>=0?L('موجب','Positive'):L('سالب','Negative'),lv.net>=0?'up':'dn'],
+ [L('الانقلاب','Gamma flip'),f0(lv.flip),sg(S-lv.flip)+' pts',S>=lv.flip?'up':'dn'],[L('جدار الكول','Call wall'),f0(lv.call),sg(lv.call-S)+' pts','up'],[L('جدار البوت','Put wall'),f0(lv.put),sg(lv.put-S)+' pts','dn'],[L('VIX','VIX'),f2(m.vix),sg(m.vix-m.vixPrev),m.vix<m.vixPrev?'up':'dn']];
+ $('#kpis').innerHTML=K.map(([k,v,d,c])=>`<div class="kpi"><div class="k">${k}</div><div class="v num">${v}</div><div class="d num ${c}">${d}</div></div>`).join('')}
+
+function read(lv){const S=lv.S;let sc=0;const it=[];
+ const g=S>=lv.flip;sc+=g?20:-20;it.push([g?'var(--up)':'var(--dn)',g?L(`السعر فوق نقطة الانقلاب ${f0(lv.flip)}: تحوّط الصانع يكبح الحركة، توقع تذبذباً أهدأ.`,`Price is above the ${f0(lv.flip)} flip: dealer hedging dampens moves, expect calmer swings.`):L(`السعر تحت نقطة الانقلاب ${f0(lv.flip)}: التحوّط يسرّع الحركة، احذر الاتساع المفاجئ.`,`Price is below the ${f0(lv.flip)} flip: hedging accelerates moves, watch for sudden range expansion.`)]);
+ const v=S>=lv.vwap;sc+=v?20:-20;it.push([v?'var(--up)':'var(--dn)',v?L(`فوق VWAP (${f2(lv.vwap)}): المشترون يسيطرون على متوسط الجلسة.`,`Above VWAP (${f2(lv.vwap)}): buyers control the session average.`):L(`تحت VWAP (${f2(lv.vwap)}): البائعون يسيطرون على متوسط الجلسة.`,`Below VWAP (${f2(lv.vwap)}): sellers control the session average.`)]);
+ const dc=lv.call-S,dp=S-lv.put;
+ if(dc>=0&&dc<lv.em*0.35){sc-=10;it.push(['var(--gold)',L(`قريب من جدار الكول ${f0(lv.call)}: منطقة جذب ومقاومة محتملة.`,`Close to the ${f0(lv.call)} call wall: a likely magnet and resistance.`)])}
+ else if(dc<0){sc+=10;it.push(['var(--up)',L(`السعر تجاوز جدار الكول ${f0(lv.call)}: قوة واضحة، راقب الثبات فوقه.`,`Price is through the ${f0(lv.call)} call wall: clear strength, watch whether it holds.`)])}
+ if(dp>=0&&dp<lv.em*0.35){sc+=10;it.push(['var(--gold)',L(`قريب من جدار البوت ${f0(lv.put)}: دعم محتمل.`,`Close to the ${f0(lv.put)} put wall: likely support.`)])}
+ const vi=m.vix<m.vixPrev;sc+=vi?10:-10;it.push([vi?'var(--up)':'var(--dn)',vi?L('VIX ينخفض: شهية مخاطرة أعلى.','VIX is falling: more risk appetite.'):L('VIX يرتفع: طلب على التحوّط.','VIX is rising: demand for protection.')]);
+ const rec=trades.slice(0,40);const bu=rec.filter(t=>t.bull).reduce((a,t)=>a+t.notional,0),be=rec.filter(t=>!t.bull).reduce((a,t)=>a+t.notional,0);const sh=bu/(bu+be||1);
+ sc+=Math.round((sh-.5)*60);it.push([sh>=.5?'var(--up)':'var(--dn)',L(`تدفّق الخيارات الكبيرة ${Math.round(sh*100)}% صاعد.`,`Large options flow is ${Math.round(sh*100)}% bullish.`)]);
+ sc=Math.max(-100,Math.min(100,sc));$('#gi').style.left=(50+sc/2)+'%';
+ $('#bias').innerHTML=`<span class="num ${sc>15?'up':sc<-15?'dn':''}">${sc>15?L('ميل صاعد','Bullish bias'):sc<-15?L('ميل هابط','Bearish bias'):L('محايد','Neutral')} ${sg(sc,0)}</span>`;
+ $('#read').innerHTML=it.map(([c,t])=>`<li style="--c:${c}"><span>${t}</span></li>`).join('');
+ const sht=Math.round(sh*100);$('#imb').innerHTML=`<i style="width:${sht}%;background:var(--up)"></i><i style="width:${100-sht}%;background:var(--dn)"></i>`;$('#imbt').textContent=`${sht}% / ${100-sht}%`}
+
+function levels(lv){const S=lv.S;const r=[[lv.call,L('جدار الكول','Call wall'),'var(--up)'],[S+lv.em,'+1σ','var(--up)'],[lv.vah,'VAH','var(--dim)'],[lv.poc,'POC','var(--gold)'],[lv.vwap,'VWAP','var(--vw)'],[lv.flip,L('الانقلاب','Gamma flip'),'var(--ink)'],[lv.val,'VAL','var(--dim)'],[S-lv.em,'−1σ','var(--dn)'],[lv.put,L('جدار البوت','Put wall'),'var(--dn)']].sort((a,b)=>b[0]-a[0]);
+ let o='',done=false;r.forEach(([v,n,c])=>{if(!done&&v<S){o+=`<tr style="background:var(--s3)"><td><b>${L('السعر','Last')}</b></td><td class="n"><b>${f2(S)}</b></td><td class="n">—</td></tr>`;done=true}
+  o+=`<tr><td><i class="chip" style="background:${c}"></i>${n}</td><td class="n">${f2(v)}</td><td class="n ${v-S>=0?'up':'dn'}">${sg(v-S)}</td></tr>`});if(!done)o+=`<tr style="background:var(--s3)"><td><b>${L('السعر','Last')}</b></td><td class="n"><b>${f2(S)}</b></td><td class="n">—</td></tr>`;$('#lvt').innerHTML=o}
+
+const money=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+Math.round(v/1e3)+'K';
+function seed(){const now=Date.now();for(let i=40;i>0;i--){const t=MKT.trade(m,new Date(now-i*37000));if(t.notional>=250000)trades.unshift(t)}trades.reverse();trades.sort((a,b)=>b.time-a.time)}
+function flowT(fresh){const min=+$('#minn').value;const rows=trades.filter(t=>t.notional>=min&&(filt==='all'||(filt==='bull')===t.bull)).slice(0,60);
+ $('#flowt').innerHTML=rows.length?rows.map((t,i)=>`<tr class="${fresh&&i===0&&t===trades[0]?'new':''}"><td class="num">${t.time.toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',second:'2-digit'})}</td>
+ <td class="ltr"><b>${esc(m.sym)} ${f0(t.K)}${t.call?'C':'P'}</b> <span class="mute small">${t.exp}</span></td><td class="n">${f0(t.size)}</td><td class="n">${f2(t.prem)}</td><td class="n"><b>${money(t.notional)}</b></td>
+ <td><span class="tag ${t.bull?'up':'dn'}">${t.itm?'ITM':'OTM'} · ${t.buy?L('شراء','Buy'):L('بيع','Sell')}</span></td></tr>`).join(''):`<tr><td colspan="6" class="mute">${L('لا صفقات بهذا الفلتر بعد.','No prints match this filter yet.')}</td></tr>`}
+
+const MAC={VIX:L('ارتفاعه يعني طلباً على التحوّط وضغطاً على الأسهم عادةً.','A rise means demand for protection and usually pressure on stocks.'),DXY:L('دولار أقوى يضغط على أرباح الشركات متعددة الجنسيات.','A stronger dollar weighs on multinational earnings.'),GOLD:L('صعوده الحاد قد يعكس هروباً من المخاطرة.','A sharp rise can signal a flight from risk.'),WTI:L('النفط المرتفع يرفع توقعات التضخم ويؤثر على قطاع الطاقة.','Higher oil lifts inflation expectations and moves the energy sector.'),US10Y:L('ارتفاع العائد يضغط على أسهم النمو والتقييمات.','Rising yields pressure growth stocks and valuations.'),'ES1!':L('العقود الآجلة تقود SPX خارج ساعات التداول.','Futures lead SPX outside regular hours.'),NDX:L('قيادة التقنية غالباً ما تسحب المؤشر العام.','Tech leadership often pulls the broad index.'),RUT:L('الشركات الصغيرة تقيس اتساع الصعود.','Small caps gauge the breadth of a rally.')};
+function macro(){$('#macro').innerHTML=m.macro.map(q=>{const c=(q.v/q.pv-1)*100;return `<div class="mc"><div class="small mute ltr">${q.s}</div><div class="v num">${f2(q.v)} <span class="small ${c>=0?'up':'dn'}">${sg(c)}%</span></div><p>${MAC[q.s]||''}</p></div>`}).join('')}
+
+function all(){const lv=MKT.levels(m);kpis(lv);read(lv);levels(lv);flowT();CH.strikes($('#strk'),m,lv.S);macro();chart();document.getElementById('tape').innerHTML=MKT.tapeHTML(m)}
+addEventListener('hashchange',fromHash);fromHash();
+if(location.hash==='#flow')$('#flow').scrollIntoView();
+let n=0;setInterval(()=>{MKT.tick(m);const lv=MKT.levels(m);let fresh=false;
+ if(Math.random()<0.35){const t=MKT.trade(m);if(t.notional>=250000){trades.unshift(t);trades.length=Math.min(trades.length,200);fresh=true}}
+ kpis(lv);levels(lv);if(fresh)flowT(true);$('#clk').textContent='NY '+N.clock('America/New_York');chart();
+ if(++n%5===0){read(lv);CH.strikes($('#strk'),m,lv.S);macro();document.getElementById('tape').innerHTML=MKT.tapeHTML(m)}},1000);
+}
+</script>
+</body>
+</html>

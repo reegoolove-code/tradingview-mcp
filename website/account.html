@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="l-ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Account · Nabd SPX</title>
+<meta name="claude:search" content="Nabd SPX sign-in and create-account page: a dark two-tab form in Arabic and English with email, mobile number with Gulf and Arab country codes, a live password-rules checklist and strength bar, terms consent and a short list of what a free account includes. Demo form that does not submit anywhere.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<style>
+main{padding:clamp(28px,5vw,64px) 0}
+.acc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:start}
+@media(max-width:900px){.acc{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:clamp(20px,3vw,32px)}
+form{display:grid;gap:14px;margin-top:18px}
+.ph2{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;direction:ltr}
+.rules{list-style:none;padding:0;margin:0;display:grid;gap:4px;font-size:13px;color:var(--dim)}
+.rules li::before{content:"○ ";}.rules li.ok{color:var(--ok)}.rules li.ok::before{content:"● "}
+.str{height:6px;border-radius:3px;background:var(--s3);overflow:hidden}.str i{display:block;height:100%;width:0;transition:width .2s}
+.chk{display:flex;gap:10px;align-items:flex-start;color:var(--mute);font-size:14px}.chk input{min-height:auto;width:20px;height:20px;margin-top:3px}
+.perks{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:12px}
+.perks li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;color:var(--mute)}
+.perks li::before{content:"✓";width:28px;height:28px;border-radius:50%;background:rgba(60,207,145,.14);color:var(--ok);display:grid;place-items:center;font-weight:700}
+.alt{font-size:14px;color:var(--mute);text-align:center}.alt button{background:none;border:0;color:var(--up);text-decoration:underline;min-height:32px}
+</style>
+</head>
+<body>
+<header id="hdr"></header>
+<main>
+<div class="wrap acc">
+ <div>
+  <h1 id="ttl"></h1>
+  <p class="lead"><span class="ar">حساب مجاني يمنحك منحنى الجاما المتأخر والتقويم الاقتصادي وملخص المساء. ترقّ للبيانات اللحظية متى شئت.</span><span class="en">A free account gives you the delayed gamma curve, the economic calendar and the evening summary. Upgrade to live data whenever you like.</span></p>
+  <ul class="perks">
+   <li><span><span class="ar">منحنى الجاما لعقود اليوم (متأخر 15 دقيقة)</span><span class="en">Same-day gamma curve (15-minute delay)</span></span></li>
+   <li><span><span class="ar">التقويم الاقتصادي بالعربية مع أثر كل خبر</span><span class="en">Economic calendar with each release's market effect</span></span></li>
+   <li><span><span class="ar">مستويات الغد في بريدك كل مساء</span><span class="en">Tomorrow's levels in your inbox every evening</span></span></li>
+   <li><span><span class="ar">دروس المستوى الأول في الأكاديمية</span><span class="en">Level 1 academy lessons</span></span></li>
+  </ul>
+ </div>
+ <div class="card">
+  <div class="seg" role="tablist" aria-label="Account"><button id="tIn" role="tab"><span class="ar">تسجيل الدخول</span><span class="en">Sign in</span></button><button id="tUp" role="tab"><span class="ar">إنشاء حساب</span><span class="en">Create account</span></button></div>
+  <form id="fIn" novalidate>
+   <label><span class="ar">البريد الإلكتروني</span><span class="en">Email</span><input id="iE" type="email" autocomplete="email" required></label>
+   <label><span class="ar">كلمة المرور</span><span class="en">Password</span><input id="iP" type="password" autocomplete="current-password" required></label>
+   <div class="err" id="iErr"></div>
+   <button class="btn pri" type="submit"><span class="ar">دخول</span><span class="en">Sign in</span></button>
+   <p class="alt"><button type="button" id="forgot"><span class="ar">نسيت كلمة المرور؟</span><span class="en">Forgot your password?</span></button></p>
+  </form>
+  <form id="fUp" novalidate hidden>
+   <label><span class="ar">الاسم</span><span class="en">Name</span><input id="uN" autocomplete="name" required></label>
+   <label><span class="ar">البريد الإلكتروني</span><span class="en">Email</span><input id="uE" type="email" autocomplete="email" required></label>
+   <label><span class="ar">رقم الجوال</span><span class="en">Mobile number</span>
+    <span class="ph2"><select id="uC" aria-label="Country code"></select><input id="uM" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="5XXXXXXXX"></span></label>
+   <label><span class="ar">كلمة المرور</span><span class="en">Password</span><input id="uP" type="password" autocomplete="new-password" required></label>
+   <div class="str"><i id="sb"></i></div>
+   <ul class="rules" id="rules"></ul>
+   <label><span class="ar">تأكيد كلمة المرور</span><span class="en">Confirm password</span><input id="uP2" type="password" autocomplete="new-password" required></label>
+   <label class="chk"><input id="uT" type="checkbox"><span><span class="ar">أوافق على شروط الاستخدام وأفهم أن المحتوى تعليمي وليس توصية.</span><span class="en">I agree to the terms and understand the content is education, not advice.</span></span></label>
+   <div class="err" id="uErr"></div>
+   <button class="btn pri" type="submit"><span class="ar">إنشاء الحساب</span><span class="en">Create account</span></button>
+  </form>
+  <div class="ok" id="ok" aria-live="polite"></div>
+ </div>
+</div>
+</main>
+<footer id="ftr"></footer>
+<script src="assets/site.js"></script><script src="assets/market.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),{L}=N;
+const tab=up=>{$('#fUp').hidden=!up;$('#fIn').hidden=up;$('#tUp').setAttribute('aria-pressed',up);$('#tIn').setAttribute('aria-pressed',!up);$('#ok').textContent='';
+ $('#ttl').innerHTML=up?L('أنشئ حسابك المجاني','Create your free account'):L('أهلاً بعودتك','Welcome back')};
+$('#tIn').onclick=()=>{history.replaceState(null,'',' ');tab(false)};$('#tUp').onclick=()=>{location.hash='join'};
+addEventListener('hashchange',()=>tab(location.hash==='#join'));tab(location.hash==='#join');
+const CC=[['+966','SA'],['+971','AE'],['+965','KW'],['+974','QA'],['+973','BH'],['+968','OM'],['+962','JO'],['+20','EG'],['+961','LB'],['+964','IQ'],['+212','MA'],['+213','DZ'],['+216','TN'],['+1','US'],['+44','UK']];
+$('#uC').innerHTML=CC.map(([c,n])=>`<option value="${c}">${n} ${c}</option>`).join('');
+const R=[[p=>p.length>=8,L('8 أحرف على الأقل','At least 8 characters')],[p=>/[A-Za-z]/.test(p),L('حرف واحد على الأقل','At least one letter')],[p=>/\d/.test(p),L('رقم واحد على الأقل','At least one number')],[p=>/[^A-Za-z0-9]/.test(p),L('رمز واحد على الأقل مثل ! أو @','At least one symbol such as ! or @')]];
+const rules=()=>{const p=$('#uP').value,ok=R.map(([f])=>f(p));$('#rules').innerHTML=R.map(([,t],i)=>`<li class="${ok[i]?'ok':''}">${t}</li>`).join('');
+ const n=ok.filter(Boolean).length;const sb=$('#sb');sb.style.width=n*25+'%';sb.style.background=['var(--dn)','var(--dn)','var(--gold)','var(--up)','var(--ok)'][n];return n===4};
+$('#uP').addEventListener('input',rules);rules();
+const em=v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v);
+$('#fIn').addEventListener('submit',e=>{e.preventDefault();const er=$('#iErr');er.innerHTML='';
+ if(!em($('#iE').value))return er.innerHTML=L('أدخل بريداً صحيحاً.','Enter a valid email.');if(!$('#iP').value)return er.innerHTML=L('أدخل كلمة المرور.','Enter your password.');
+ $('#ok').innerHTML=L('هذا عرض تجريبي: اربط النموذج بخادم المصادقة لتفعيل الدخول.','This is a demo: connect the form to your auth server to enable sign-in.')});
+$('#forgot').onclick=()=>{$('#ok').innerHTML=L('في النسخة الحية يصلك رابط لإعادة التعيين على بريدك.','In the live version a reset link is sent to your email.')};
+$('#fUp').addEventListener('submit',e=>{e.preventDefault();const er=$('#uErr');er.innerHTML='';
+ if($('#uN').value.trim().length<2)return er.innerHTML=L('أدخل اسمك.','Enter your name.');
+ if(!em($('#uE').value))return er.innerHTML=L('أدخل بريداً صحيحاً.','Enter a valid email.');
+ if(!/^\d{7,12}$/.test($('#uM').value.replace(/^0+/,'')))return er.innerHTML=L('أدخل رقم جوال صحيحاً بدون الصفر الأول.','Enter a valid mobile number without the leading zero.');
+ if(!rules())return er.innerHTML=L('كلمة المرور لا تستوفي الشروط.','The password does not meet the rules.');
+ if($('#uP').value!==$('#uP2').value)return er.innerHTML=L('كلمتا المرور غير متطابقتين.','The passwords do not match.');
+ if(!$('#uT').checked)return er.innerHTML=L('يجب الموافقة على الشروط.','Please accept the terms.');
+ $('#ok').innerHTML=L('البيانات صحيحة. هذا عرض تجريبي: اربط النموذج بالخادم لإنشاء الحسابات فعلياً.','Everything checks out. This is a demo: connect the form to your server to create real accounts.')});
+document.getElementById('tape').innerHTML=MKT.tapeHTML(MKT.get('SPX'));
+}
+</script>
+</body>
+</html>
