@@ -43,7 +43,7 @@ CH.price=(svg,m,lv,tf=5)=>{
 };
 
 /* GEX profile curve: total dealer gamma vs hypothetical spot */
-CH.curve=(svg,m,pr,S)=>{
+CH.curve=(svg,m,pr,S,opt={})=>{
  const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
  const pad={l:58,r:14,t:16,b:30},iw=W-pad.l-pad.r,ih=H-pad.t-pad.b;
  const xs=pr.pts.map(p=>p[0]),ys=pr.pts.map(p=>p[1]/1e9);const x0=xs[0],x1=xs[xs.length-1];
@@ -59,9 +59,10 @@ CH.curve=(svg,m,pr,S)=>{
  g+=`<polyline points="${line}" fill="none" stroke="var(--ink)" stroke-width="1.8"/><line x1="${pad.l}" x2="${W-pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--mute)"/>`;
  if(pr.flip){g+=`<line x1="${x(pr.flip)}" x2="${x(pr.flip)}" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--gold)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${x(pr.flip)+5}" y="${pad.t+12}" font-size="12" fill="var(--gold)">Flip ${N.f0(pr.flip)}</text>`}
  g+=`<line x1="${x(S)}" x2="${x(S)}" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${x(S)}" cy="${y(M.total(m,S)/1e9)}" r="5" fill="var(--ink)"/><text x="${x(S)+(x(S)>W-140?-6:6)}" y="${H-pad.b-8}" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="${x(S)>W-140?'end':'start'}">SPOT ${N.f2(S)}</text>`;
- g+=`<text x="${pad.l+8}" y="${pad.t+14}" font-size="12" fill="var(--up)">+ GEX: dampened moves</text><text x="${pad.l+8}" y="${H-pad.b-10}" font-size="12" fill="var(--dn)">− GEX: faster moves</text>`;
+ if(opt.what!=null&&opt.what!==S&&opt.what>=x0&&opt.what<=x1){const w=opt.what,tw=M.total(m,w)/1e9;g+=`<line x1="${x(w)}" x2="${x(w)}" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--vw)" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="${x(w)}" cy="${y(tw)}" r="6" fill="none" stroke="var(--vw)" stroke-width="2"/><text x="${x(w)+(x(w)>W-150?-6:6)}" y="${pad.t+30}" font-size="12" font-weight="700" fill="var(--vw)" text-anchor="${x(w)>W-150?'end':'start'}">TEST ${N.f0(w)} · ${tw>=0?'+':'−'}$${Math.abs(tw).toFixed(2)}bn</text>`}
+ if(W>=560)g+=`<text x="${pad.l+8}" y="${pad.t+14}" font-size="12" fill="var(--up)">+ GEX: dampened moves</text><text x="${pad.l+8}" y="${H-pad.b-10}" font-size="12" fill="var(--dn)">− GEX: faster moves</text>`;
  svg.innerHTML=g;
- svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),v=x0+(e.clientX-r.left-pad.l)/iw*(x1-x0);if(v<x0||v>x1)return CH.tipHide();CH.tipShow(e,`SPX ${N.f0(v)} → GEX ${(M.total(m,v)/1e9).toFixed(2)}bn per 1%`)};
+ svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),v=x0+(e.clientX-r.left-pad.l)/iw*(x1-x0);if(v<x0||v>x1)return CH.tipHide();CH.tipShow(e,`${m.sym} ${N.f0(v)} → GEX ${(M.total(m,v)/1e9).toFixed(2)}bn per 1%`)};
  svg.onpointerleave=CH.tipHide;
 };
 
@@ -71,4 +72,47 @@ CH.strikes=(el,m,S,mode='net',near=14)=>{const bs=M.byStrike(m,S);const ds=m.C.s
  const val=b=>mode==='net'?[Math.min(0,b.net),Math.max(0,b.net)]:[b.p,b.c];
  const mx=Math.max(...rows.map(b=>Math.max(...val(b).map(Math.abs))));const curK=rows.reduce((a,b)=>Math.abs(b.K-S)<Math.abs(a.K-S)?b:a).K;
  el.innerHTML=rows.map(b=>{const [n,p]=val(b);return `<div class="sr${b.K===curK?' now':''}"><span class="sk">${N.f0(b.K)}</span><span class="sn">${n<0?`<i style="width:${-n/mx*100}%" title="${(n/1e6).toFixed(0)}M"></i>`:''}</span><span class="sp">${p>0?`<i style="width:${p/mx*100}%" title="${(p/1e6).toFixed(0)}M"></i>`:''}</span></div>`}).join('')};
+/* net GEX by strike as vertical bars, biggest + and − strikes marked (overview cards) */
+CH.bars=(svg,m,S,opt={})=>{
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+ const span=m.C.big*(opt.span||3),bs=M.byStrike(m,S,opt.T).filter(b=>Math.abs(b.K-S)<=span);if(!bs.length){svg.innerHTML='';return}
+ const pad={l:8,r:8,t:26,b:22},iw=W-pad.l-pad.r,ih=H-pad.t-pad.b;
+ const k0=bs[0].K,k1=bs[bs.length-1].K,ymax=Math.max(...bs.map(b=>Math.abs(b.net)))*1.18||1;
+ const x=k=>pad.l+(k-k0+m.C.step/2)/(k1-k0+m.C.step)*iw,y=v=>pad.t+(ymax-v)/(2*ymax)*ih,bw=Math.max(1,iw/bs.length*.72);
+ const hi=bs.reduce((a,b)=>b.net>a.net?b:a),lo=bs.reduce((a,b)=>b.net<a.net?b:a),tot=bs.reduce((a,b)=>a+b.net,0);
+ let g=`<line x1="${pad.l}" x2="${W-pad.r}" y1="${y(0)}" y2="${y(0)}" stroke="var(--line)"/>`;
+ bs.forEach(b=>{const top=Math.min(y(0),y(b.net)),h=Math.max(1,Math.abs(y(b.net)-y(0)));g+=`<rect x="${x(b.K)-bw/2}" y="${top}" width="${bw}" height="${h}" rx="1" fill="${b.net>=0?'var(--up)':'var(--dn)'}" opacity="${b===hi||b===lo?1:.62}"><title>${N.f0(b.K)}: ${(b.net/1e6).toFixed(0)}M</title></rect>`});
+ const st=m.C.big;for(let v=Math.ceil(k0/st)*st;v<=k1;v+=st)g+=`<text x="${x(v)}" y="${H-6}" font-size="10" text-anchor="middle" fill="var(--dim)">${N.f0(v)}</text>`;
+ const lab=(b,c,up)=>{const yy=up?y(b.net)-6:y(b.net)+14,anc=x(b.K)<40?'start':x(b.K)>W-40?'end':'middle';return `<text x="${x(b.K)}" y="${yy}" font-size="11" font-weight="700" text-anchor="${anc}" fill="${c}">${N.f0(b.K)}</text>`};
+ if(hi.net>0)g+=lab(hi,'var(--up)',true);if(lo.net<0)g+=lab(lo,'var(--dn)',false);
+ g+=`<line x1="${x(S)}" x2="${x(S)}" y1="${pad.t-6}" y2="${H-pad.b}" stroke="var(--ink)" stroke-width="1.4"/>`;
+ g+=`<text x="${W-pad.r}" y="14" font-size="12" text-anchor="end" fill="var(--ink)" font-weight="700">${N.f2(S)}</text>`;
+ svg.innerHTML=g;return {hi,lo,tot}};
+
+/* intraday: price with call wall / put wall / flip as they moved, and total GEX underneath */
+CH.trend=(svg,m,ser)=>{
+ const W=svg.clientWidth,H=svg.clientHeight;if(!W||ser.length<2)return;
+ const pad={l:8,r:sm(W)?54:70,t:12,b:22},iw=W-pad.l-pad.r,h1=(H-pad.t-pad.b)*.64,gap=14,h2=H-pad.t-pad.b-h1-gap;
+ function sm(w){return w<520}
+ const vals=ser.flatMap(p=>[p.S,p.cw,p.pw,p.flip].filter(v=>v!=null)),lo=Math.min(...vals)-m.C.step,hi=Math.max(...vals)+m.C.step;
+ const x=t=>pad.l+t/389*iw,y=v=>pad.t+(hi-v)/(hi-lo)*h1;
+ const gHi=Math.max(0,...ser.map(p=>p.tot))*1.08,gLo=Math.min(0,...ser.map(p=>p.tot))*1.08,gR=(gHi-gLo)||1,y2=v=>pad.t+h1+gap+(gHi-v)/gR*h2;
+ let g='';const gs=m.C.big/2;
+ for(let v=Math.ceil(lo/gs)*gs;v<=hi;v+=gs)g+=`<line x1="${pad.l}" x2="${pad.l+iw}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pad.l+iw+6}" y="${y(v)+4}" font-size="10" fill="var(--dim)">${N.f0(v)}</text>`;
+ const step=(k,c,dash)=>{let d='';ser.forEach((p,i)=>{if(p[k]==null)return;d+=(d?`H${x(p.t)}V${y(p[k])}`:`M${x(p.t)} ${y(p[k])}`)});return `<path d="${d}" fill="none" stroke="${c}" stroke-width="1.6" ${dash?'stroke-dasharray="5 4"':''}/>`};
+ g+=step('cw','var(--up)')+step('pw','var(--dn)')+step('flip','var(--gold)',1);
+ g+=`<polyline points="${ser.map(p=>`${x(p.t)},${y(p.S)}`).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="1.8"/>`;
+ const last=ser[ser.length-1];g+=`<circle cx="${x(last.t)}" cy="${y(last.S)}" r="4" fill="var(--ink)"/>`;
+ const bw=Math.max(1,iw/ser.length*.7);
+ g+=`<line x1="${pad.l}" x2="${pad.l+iw}" y1="${y2(0)}" y2="${y2(0)}" stroke="var(--line)"/><text x="${pad.l+iw+6}" y="${pad.t+h1+gap+10}" font-size="10" fill="var(--dim)">GEX</text>`;
+ ser.forEach(p=>{g+=`<rect x="${x(p.t)-bw/2}" y="${Math.min(y2(0),y2(p.tot))}" width="${bw}" height="${Math.max(1,Math.abs(y2(p.tot)-y2(0)))}" fill="${p.tot>=0?'var(--up)':'var(--dn)'}" opacity=".7"/>`});
+ for(let t=0;t<390;t+=60)g+=`<text x="${x(t)}" y="${H-6}" font-size="10" text-anchor="${t?'middle':'start'}" fill="var(--dim)">${M.ttime(t)}</text>`;
+ g+=`<line class="xh" x1="0" x2="0" y1="${pad.t}" y2="${H-pad.b}" stroke="var(--dim)" stroke-dasharray="3 3" visibility="hidden"/>`;
+ svg.innerHTML=g;
+ svg.onpointermove=e=>{const r=svg.getBoundingClientRect(),t=(e.clientX-r.left-pad.l)/iw*389;const xh=svg.querySelector('.xh');
+  if(t<0||t>389){CH.tipHide();xh.setAttribute('visibility','hidden');return}
+  const p=ser.reduce((a,b)=>Math.abs(b.t-t)<Math.abs(a.t-t)?b:a);xh.setAttribute('x1',x(p.t));xh.setAttribute('x2',x(p.t));xh.setAttribute('visibility','visible');
+  CH.tipShow(e,`${M.ttime(p.t)}  ${N.f2(p.S)}  Call ${N.f0(p.cw)}  Put ${N.f0(p.pw)}  Flip ${p.flip?N.f0(p.flip):'—'}  GEX ${(p.tot/1e9).toFixed(2)}bn`)};
+ svg.onpointerleave=()=>{CH.tipHide();const xh=svg.querySelector('.xh');if(xh)xh.setAttribute('visibility','hidden')};
+};
 })();

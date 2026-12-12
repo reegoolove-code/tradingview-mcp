@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gamma curve · Nabd SPX</title>
-<meta name="claude:search" content="Nabd SPX gamma curve page: a dark chart of total dealer gamma exposure (GEX) for same-day SPX options across hypothetical prices, shaded blue where positive and red where negative, with the gamma flip and spot marked, a per-strike bar view of calls and puts, key figures and a plain explanation of how to read it. Bilingual Arabic and English; data is simulated.">
+<meta name="claude:search" content="Nabd SPX gamma page for SPX, NDX and SPY: a test-a-price slider, an intraday chart of the walls and flip, an all-indices overview, and a dark chart of total dealer gamma exposure (GEX) for same-day SPX options across hypothetical prices, shaded blue where positive and red where negative, with the gamma flip and spot marked, a per-strike bar view of calls and puts, key figures and a plain explanation of how to read it. Bilingual Arabic and English; data is simulated.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
@@ -15,6 +15,26 @@ main{padding-bottom:48px}
 .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 @media(max-width:800px){.how{grid-template-columns:minmax(0,1fr)}}
 .how div{border-top:2px solid var(--c);padding-top:12px}.how p{color:var(--mute);font-size:15px;margin:0}
+#trend{height:clamp(340px,42vw,480px)}
+.whatif .wh{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.wr{display:flex;align-items:center;gap:10px;margin-top:10px;direction:ltr}
+.wr input{flex:1;min-width:120px;accent-color:var(--vw);height:28px}
+.wr output{min-width:150px;font-weight:700;color:var(--vw);text-align:center}
+.wr{flex-wrap:wrap}
+@media(max-width:600px){.wr input{order:-1;flex-basis:100%}#wmin,#wmax{display:none}.wr output{min-width:0;flex:1;text-align:start}}
+.wr .btn{min-height:36px;padding:0 12px;font-size:14px}
+.wtxt{margin:8px 0 0;color:var(--mute);font-size:15px;min-height:1.5em}.wtxt b{color:var(--ink)}
+.lgd{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mute);margin-bottom:8px}.lgd>span:before{content:"";display:inline-block;width:14px;height:3px;background:var(--c);vertical-align:middle;margin-inline-end:6px}
+.allg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.allg h3{margin:0 0 6px;display:flex;justify-content:space-between;align-items:baseline}.allg h3 a{font-size:13px;font-weight:400}
+.allg svg{width:100%;height:240px;display:block;direction:ltr}
+#trend,#curve{direction:ltr}
+.allg dl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 0;font-size:13px}.allg dt{color:var(--dim)}.allg dd{margin:0;font-weight:700}
+.fresh:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-inline-end:6px;vertical-align:middle}
+.fresh.stale:before{background:var(--dim)}.fresh.pulse:before{animation:pl 1s ease-out}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(60,207,145,.7)}100%{box-shadow:0 0 0 8px rgba(60,207,145,0)}}
+@media(prefers-reduced-motion:reduce){.fresh.pulse:before{animation:none}}
+.vw{color:var(--vw)}
 </style>
 </head>
 <body>
@@ -23,20 +43,34 @@ main{padding-bottom:48px}
 <div class="wrap ph" style="padding-bottom:0">
  <span class="demo"><span class="ar">عرض تجريبي · بيانات مُحاكاة</span><span class="en">Demo · simulated data</span></span>
  <h1 id="ttl"></h1>
- <p class="lead"><span class="ar">إجمالي تعرّض الجاما لدى صانعي السوق في عقود اليوم (0DTE) عند كل سعر افتراضي لـ SPX. حيث يقطع المنحنى الصفر تقع نقطة الانقلاب.</span><span class="en">Dealers' total gamma exposure in today's (0DTE) contracts at every hypothetical SPX price. Where the curve crosses zero is the gamma flip.</span></p>
+ <p class="lead"><span class="ar">إجمالي تعرّض الجاما لدى صانعي السوق في عقود اليوم (0DTE) عند كل سعر افتراضي لـ <span class="lsym ltr">SPX</span>. حيث يقطع المنحنى الصفر تقع نقطة الانقلاب.</span><span class="en">Dealers' total gamma exposure in today's (0DTE) contracts at every hypothetical <span class="lsym">SPX</span> price. Where the curve crosses zero is the gamma flip.</span></p>
  <div class="bar">
-  <div class="seg" role="group" aria-label="View" id="vw"><button data-v="curve" aria-pressed="true"><span class="ar">المنحنى</span><span class="en">Curve</span></button><button data-v="strike" aria-pressed="false"><span class="ar">حسب سعر التنفيذ</span><span class="en">By strike</span></button></div>
+  <div class="seg" role="group" aria-label="Symbol" id="syms"><button data-s="SPX">SPX</button><button data-s="NDX">NDX</button><button data-s="SPY">SPY</button></div>
+  <div class="seg" role="group" aria-label="View" id="vw"><button data-v="curve" aria-pressed="true"><span class="ar">المنحنى</span><span class="en">Curve</span></button><button data-v="strike" aria-pressed="false"><span class="ar">حسب سعر التنفيذ</span><span class="en">By strike</span></button><button data-v="trend" aria-pressed="false"><span class="ar">خلال اليوم</span><span class="en">Intraday</span></button><button data-v="all" aria-pressed="false"><span class="ar">كل المؤشرات</span><span class="en">All indices</span></button></div>
   <div class="seg" role="group" aria-label="Expiry" id="ex"><button data-e="0" aria-pressed="true">0DTE</button><button data-e="5" aria-pressed="false"><span class="ar">أسبوعي</span><span class="en">Weekly</span></button><button data-e="30" aria-pressed="false"><span class="ar">شهري</span><span class="en">Monthly</span></button></div>
  </div>
 </div>
 <div class="wrap"><div class="kpis" id="kpis"></div></div>
-<div class="wrap" style="margin-top:20px">
+<div class="wrap" style="margin-top:14px">
+ <div class="whatif panel" id="wif">
+  <div class="wh"><b><span class="ar">جرّب سعراً</span><span class="en">Test a price</span></b><span class="mute small"><span class="ar">حرّك المؤشر لترى أين ستكون الجاما والجدران لو انتقل السعر إلى هناك.</span><span class="en">Drag to see where gamma and the walls would sit if price moved there.</span></span></div>
+  <div class="wr"><span class="num mute" id="wmin"></span><input type="range" id="wi" aria-label="Test price offset"><span class="num mute" id="wmax"></span><output class="num" id="wo" for="wi"></output><button class="btn" id="wr" type="button"><span class="ar">إعادة</span><span class="en">Reset</span></button></div>
+  <p class="wtxt" id="wtxt"></p>
+ </div>
+</div>
+<div class="wrap" style="margin-top:14px">
  <div class="panel" id="pc"><svg id="curve" class="chart" role="img" aria-label="Gamma exposure curve"></svg></div>
  <div class="panel" id="ps" hidden>
   <div class="seg" role="group" aria-label="Split" id="md" style="margin-bottom:12px"><button data-m="net" aria-pressed="true"><span class="ar">الصافي</span><span class="en">Net</span></button><button data-m="split" aria-pressed="false"><span class="ar">كول / بوت</span><span class="en">Calls / puts</span></button></div>
   <div class="strh"><span>Strike</span><span>− Put</span><span>Call +</span></div><div class="strk" id="strk"></div>
  </div>
- <p class="note" id="upd"></p>
+ <div class="panel" id="pt" hidden>
+  <div class="lgd"><span style="--c:var(--ink)"><span class="ar">السعر</span><span class="en">Price</span></span><span style="--c:var(--up)"><span class="ar">جدار الكول</span><span class="en">Call wall</span></span><span style="--c:var(--dn)"><span class="ar">جدار البوت</span><span class="en">Put wall</span></span><span style="--c:var(--gold)"><span class="ar">الانقلاب</span><span class="en">Flip</span></span><span style="--c:var(--mute)"><span class="ar">الأعمدة: إجمالي GEX</span><span class="en">Bars: total GEX</span></span></div>
+  <svg id="trend" class="chart" role="img" aria-label="Intraday gamma levels"></svg>
+  <p class="note"><span class="ar">محسوب عند إغلاق كل 5 دقائق بعقود اليوم المفتوحة الحالية، ليظهر كيف تحرّكت الجدران ونقطة الانقلاب مع السعر.</span><span class="en">Computed at every 5-minute close with today's current open interest, to show how the walls and the flip moved with price.</span></p>
+ </div>
+ <div id="pa" class="allg" hidden></div>
+ <p class="note fresh" id="upd"></p>
 </div>
 <section style="margin-top:28px">
  <div class="wrap">
@@ -55,23 +89,62 @@ main{padding-bottom:48px}
 <script>
 MKT.ready.then(()=>{
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],{L,f2,f0,sg}=N;
-const m=MKT.get('SPX');let view='curve',mode='net',extra=0;
+let sym='SPX',m=MKT.get(sym),view='curve',mode='net',extra=0,off=0,serKey='',ser=[],lastSig='',lastUpd=0;
 const T=()=>MKT.Tm(m)+extra/365;
-if(m.live)$('#ex').hidden=true;
-$('#ttl').innerHTML=L('منحنى الجاما','Gamma curve')+' <span class="ltr">SPX</span>';
-const seg=(id,fn)=>$$(id+' button').forEach(b=>b.onclick=()=>{$$(id+' button').forEach(o=>o.setAttribute('aria-pressed',o===b));fn(b.dataset);draw()});
-seg('#vw',d=>{view=d.v;$('#pc').hidden=view!=='curve';$('#ps').hidden=view==='curve'});
-seg('#md',d=>{mode=d.m});seg('#ex',d=>{extra=+d.e});
-function draw(){const S=MKT.last(m),pr=MKT.profile(m,T()),bs=MKT.byStrike(m,S,T()),net=bs.reduce((a,b)=>a+b.net,0);
- const cw=bs.reduce((a,b)=>b.c>a.c?b:a).K,pw=bs.reduce((a,b)=>b.p<a.p?b:a).K,flip=pr.flip??S;
- const exp=new Date();const K=[[L('السعر','Spot'),f2(S),sg(S-m.prev),S>=m.prev?'up':'dn'],[L('نقطة الانقلاب','Gamma flip'),f0(flip),sg(S-flip)+' pts','gold'],[L('إجمالي GEX','Total GEX'),(net>=0?'+':'−')+'$'+Math.abs(net/1e9).toFixed(2)+'bn',net>=0?L('استقرار','Stability'):L('تقلّب','Volatility'),net>=0?'up':'dn'],
-  [L('جدار الكول','Call wall'),f0(cw),sg(cw-S)+' pts','up'],[L('جدار البوت','Put wall'),f0(pw),sg(pw-S)+' pts','dn'],[L('الاستحقاق','Expiry'),m.live?(m.expiry||'').replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):extra?`+${extra}d`:'0DTE',`${Math.round(T()*365*1440)} min`,'mute']];
+const bn=v=>(v>=0?'+':'−')+'$'+Math.abs(v/1e9).toFixed(2)+'bn';
+if(MKT.live)$('#ex').hidden=true;
+if(MKT.live)$$('#syms button').forEach(b=>{if(!MKT.liveSyms.includes(b.dataset.s)){b.disabled=true;b.title='Not enabled on the live server'}});
+const press=(id,fn)=>$$(id+' button').forEach(o=>o.setAttribute('aria-pressed',fn(o)));
+const seg=(id,fn)=>$$(id+' button').forEach(b=>b.onclick=()=>{press(id,o=>o===b);fn(b.dataset);draw()});
+const show=v=>{view=v;if(v==='trend'||v==='all'){off=0;$('#wi').value=0}press('#vw',o=>o.dataset.v===v);$('#pc').hidden=v!=='curve';$('#ps').hidden=v!=='strike';$('#pt').hidden=v!=='trend';$('#pa').hidden=v!=='all';$('#wif').hidden=v==='trend'||v==='all'};
+seg('#vw',d=>show(d.v));seg('#md',d=>{mode=d.m});seg('#ex',d=>{extra=+d.e;serKey=''});
+$$('#syms button').forEach(b=>b.onclick=()=>{if(view==='all')show('curve');location.hash=b.dataset.s.toLowerCase()});
+function setSym(){const h=location.hash.slice(1).toUpperCase();if(MKT.SYM[h]&&(!MKT.live||MKT.liveSyms.includes(h)))sym=h;m=MKT.get(sym);
+ press('#syms',o=>o.dataset.s===sym);$$('.lsym').forEach(e=>e.textContent=sym);$('#ttl').innerHTML=L('منحنى الجاما','Gamma curve')+` <span class="ltr">${sym}</span>`;
+ const w=$('#wi'),R=m.C.big*3;w.min=-R;w.max=R;w.step=m.C.step;off=0;w.value=0;$('#wmin').textContent='−'+R;$('#wmax').textContent='+'+R;serKey='';lastSig='';draw()}
+$('#wi').oninput=e=>{off=+e.target.value;draw()};$('#wr').onclick=()=>{off=0;$('#wi').value=0;draw()};
+
+/* walls, total and flip at one price */
+const flipNear=(mm,S,t)=>{const span=mm.C.big*3,n=24;let prev=null,best=null;for(let i=0;i<=n;i++){const s=S-span+2*span*i/n,v=MKT.total(mm,s,t);
+ if(prev&&Math.sign(v)!==Math.sign(prev[1])){const f=prev[0]+(s-prev[0])*(-prev[1]/(v-prev[1]));if(best===null||Math.abs(f-S)<Math.abs(best-S))best=f}prev=[s,v]}return best};
+const at=(mm,S,t)=>{const bs=MKT.byStrike(mm,S,t);return {S,bs,tot:bs.reduce((a,b)=>a+b.net,0),cw:bs.reduce((a,b)=>b.c>a.c?b:a).K,pw:bs.reduce((a,b)=>b.p<a.p?b:a).K}};
+
+/* intraday series: every 5-minute close, recomputed only when a bar is added */
+function series(){const n=m.bars.length,key=sym+n+'|'+extra,tNow=T();
+ const pt=i=>{const S=m.bars[i].c,t=tNow+(n-1-i)/525600,a=at(m,S,t);return {t:m.bars[i].t,S,tot:a.tot,cw:a.cw,pw:a.pw,flip:flipNear(m,S,t)}};
+ if(key!==serKey){ser=[];for(let i=4;i<n-1;i+=5)ser.push(pt(i));serKey=key;ser.push(pt(n-1))}else ser[ser.length-1]=pt(n-1);return ser}
+
+function freshness(){const ses=N.session(),now=Date.now(),u=$('#upd');const sig=f2(MKT.last(m))+m.bars.length;
+ if(sig!==lastSig){lastSig=sig;lastUpd=now;u.classList.remove('pulse');void u.offsetWidth;u.classList.add('pulse')}
+ if(!ses.open){u.classList.add('stale');u.innerHTML=L('السوق مغلق · الأرقام مجمّدة عند إغلاق ','Market closed · frozen at the close of ')+`<span class="ltr">${N.lastSession()}</span>`;return}
+ const ago=Math.max(0,Math.round((now-lastUpd)/1000));u.classList.toggle('stale',ago>10);
+ u.innerHTML=L('آخر تغيّر قبل ','Last change ')+`<span class="ltr">${ago}s</span>`+L(' · يُعاد الحساب كل ',' · recalculated every ')+`<span class="ltr">${m.live?'1s':'2s'}</span>`+(m.delayed?L(` · متأخر ${m.delayMin} دقيقة`,` · delayed ${m.delayMin} min`):'')+` · <span class="ltr">NY ${N.clock('America/New_York')}</span>`}
+
+function draw(){const S0=MKT.last(m),S=S0+off,t=T(),pr=MKT.profile(m,t),a=at(m,S,t),flip=pr.flip??S0,test=off!==0;
+ const K=[[test?L('السعر التجريبي','Test price'):L('السعر','Spot'),f2(S),test?sg(off)+' pts':sg(S-m.prev),test?'vw':S>=m.prev?'up':'dn'],[L('نقطة الانقلاب','Gamma flip'),f0(flip),sg(S-flip)+' pts','gold'],[L('إجمالي GEX','Total GEX'),bn(a.tot),a.tot>=0?L('استقرار','Stability'):L('تقلّب','Volatility'),a.tot>=0?'up':'dn'],
+  [L('جدار الكول','Call wall'),f0(a.cw),sg(a.cw-S)+' pts','up'],[L('جدار البوت','Put wall'),f0(a.pw),sg(a.pw-S)+' pts','dn'],[L('الاستحقاق','Expiry'),m.live?(m.expiry||'').replace(/(\d{4})(\d\d)(\d\d)/,'$1-$2-$3'):extra?`+${extra}d`:'0DTE',`${Math.round(t*365*1440)} min`,'mute']];
  $('#kpis').innerHTML=K.map(([k,v,d,c])=>`<div class="kpi"><div class="k">${k}</div><div class="v num">${v}</div><div class="d num ${c}">${d}</div></div>`).join('');
- if(view==='curve')CH.curve($('#curve'),m,pr,S);else{const save=MKT.T;MKT.T=T;CH.strikes($('#strk'),m,S,mode,16);MKT.T=save}
- $('#upd').innerHTML=L('آخر تحديث','Last update')+` <span class="ltr">NY ${N.clock('America/New_York')}</span>`;
+ $('#wo').textContent=(off>0?'+':off<0?'−':'±')+Math.abs(off)+' → '+f0(S);
+ if(test){const base=at(m,S0,t),pos=a.tot>=0,cross=Math.sign(S-flip)!==Math.sign(S0-flip);
+  $('#wtxt').innerHTML=L(`عند <b class="ltr">${f0(S)}</b> يصبح إجمالي الجاما <b class="ltr">${bn(a.tot)}</b> (الآن <span class="ltr">${bn(base.tot)}</span>). ${pos?'صانعو السوق سيكونون في جاما موجبة، فالحركة تميل للهدوء والارتداد.':'صانعو السوق سيكونون في جاما سالبة، فالحركة تميل للتسارع.'}${cross?' هذا السعر على الجهة الأخرى من نقطة الانقلاب.':''} الجداران عندها: كول <span class="ltr">${f0(a.cw)}</span>، بوت <span class="ltr">${f0(a.pw)}</span>.`,
+   `At <b>${f0(S)}</b> total gamma would be <b>${bn(a.tot)}</b> (now ${bn(base.tot)}). ${pos?'Dealers would be long gamma, so moves tend to slow and revert.':'Dealers would be short gamma, so moves tend to speed up.'}${cross?' This price is on the other side of the flip.':''} Walls there: call ${f0(a.cw)}, put ${f0(a.pw)}.`)}
+ else $('#wtxt').innerHTML=L('السعر الحالي. حرّك المؤشر وستتبعه الأرقام أعلاه.','Current price. Move the slider and the figures above follow it.');
+ if(view==='curve')CH.curve($('#curve'),m,pr,S0,{what:S});
+ else if(view==='strike'){const save=MKT.T;MKT.T=()=>t;CH.strikes($('#strk'),m,S,mode,16);MKT.T=save}
+ else if(view==='trend')CH.trend($('#trend'),m,series());
+ else drawAll();
+ freshness();
  document.getElementById('tape').innerHTML=MKT.tapeHTML(m)}
-const curveRO=new ResizeObserver(()=>view==='curve'&&draw());curveRO.observe($('#curve'));
-draw();setInterval(()=>{MKT.tick(m);draw()},2000);
+
+function drawAll(){const box=$('#pa'),list=Object.keys(MKT.SYM).filter(s=>!MKT.live||MKT.liveSyms.includes(s));
+ if(box.dataset.k!==list.join()){box.dataset.k=list.join();box.innerHTML=list.map(s=>`<div class="panel"><h3><span class="ltr">${s}</span><a href="#${s.toLowerCase()}" data-go="1">${L('افتح','Open')}</a></h3><svg id="g-${s}" role="img" aria-label="${s} net gamma by strike"></svg><dl id="d-${s}"></dl></div>`).join('');
+  box.querySelectorAll('[data-go]').forEach(a=>a.addEventListener('click',()=>show('curve')))}
+ list.forEach(s=>{const mm=MKT.get(s);if(mm!==m)MKT.tick(mm);const S=MKT.last(mm),t=MKT.Tm(mm)+(mm.live?0:extra/365),r=CH.bars($('#g-'+s),mm,S,{T:t});if(!r)return;const fl=MKT.profile(mm,t).flip;
+  $('#d-'+s).innerHTML=`<div><dt>${L('الإجمالي','Total')}</dt><dd class="num ${r.tot>=0?'up':'dn'}">${bn(r.tot)}</dd></div><div><dt>${L('أكبر موجب','Top +')}</dt><dd class="up num">${f0(r.hi.K)}</dd></div><div><dt>${L('أكبر سالب','Top −')}</dt><dd class="dn num">${f0(r.lo.K)}</dd></div><div><dt>${L('الانقلاب','Flip')}</dt><dd class="gold num">${fl?f0(fl):'—'}</dd></div>`})}
+
+let rz=0;const ro=new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(draw,60)});ro.observe(document.querySelector('main'));
+addEventListener('hashchange',setSym);document.addEventListener('langchange',draw);setSym();
+setInterval(()=>{MKT.tick(m);draw()},MKT.live?1000:2000);
 });
 </script>
 </body>
