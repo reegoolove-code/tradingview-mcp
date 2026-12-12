@@ -6,3 +6,4 @@ server/security.log
 server/.venv-webull/
 server/.webull/
 conf/token.txt
+webull_*.log
