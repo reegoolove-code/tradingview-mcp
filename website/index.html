@@ -14,6 +14,7 @@
 @media(max-width:960px){.hg{grid-template-columns:minmax(0,1fr)}}
 .live{display:inline-flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-bottom:12px}
 .live::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--dn);animation:bl 1.4s infinite}
+.live.closed::before{background:var(--dim);animation:none}
 @keyframes bl{50%{opacity:.25}}
 .px{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:18px 0 4px}
 .px .big{font-size:clamp(36px,4.6vw,52px);font-weight:700}.px .chg{font-size:19px;font-weight:600}
@@ -49,7 +50,7 @@
 <section class="hero">
  <div class="wrap hg">
   <div>
-   <span class="live"><span class="ar">جلسة نيويورك · تحديث كل ثانية</span><span class="en">New York session · updates every second</span></span>
+   <span class="live" id="sess"></span>
    <h1><span class="ar">اعرف أين يتحوّط صانعو السوق وإلى أين يُسحب السعر</span><span class="en">See where dealers hedge and where price gets pulled</span></h1>
    <p class="lead"><span class="ar">نبض يحسب تعرّض الجاما لكل سعر تنفيذ في خيارات SPX، ويرسم جدار الكول وجدار البوت ونقطة الانقلاب فوق الشارت مع VWAP وملف الحجم. خريطة واحدة تقرأ منها يومك.</span><span class="en">Nabd computes gamma exposure for every SPX option strike and draws the call wall, put wall and gamma flip on the chart next to VWAP and the volume profile. One map to read your day from.</span></p>
    <div class="px"><span class="big num" id="px">—</span><span class="chg num" id="chg">—</span></div>
@@ -57,7 +58,7 @@
    <div class="cta"><a class="btn pri" href="account.html#join"><span class="ar">أنشئ حساباً مجانياً</span><span class="en">Create a free account</span></a><a class="btn" href="dashboard.html"><span class="ar">افتح لوحة الرصد</span><span class="en">Open the monitor</span></a></div>
   </div>
   <div class="fig">
-   <div class="bar"><span class="ltr">SPX · 5m · 0DTE gamma</span><span class="ltr" id="clk"></span></div>
+   <div class="bar"><span class="ltr">SPX · 5m · 0DTE gamma · <span id="sd"></span></span><span class="ltr" id="clk"></span></div>
    <svg id="chart" class="chart" role="img" aria-label="SPX intraday chart with gamma levels"></svg>
   </div>
  </div>
@@ -135,7 +136,9 @@ const drawTools=()=>{$('#toolg').innerHTML=tools().map(([h,i,t,d,k,v])=>`<a clas
 const head=()=>{const lv=MKT.levels(m),S=lv.S,c=S-m.prev;
  $('#px').textContent=f2(S);const ch=$('#chg');ch.textContent=`${sg(c)} (${sg(c/m.prev*100)}%)`;ch.className='chg num '+(c>=0?'up':'dn');
  $('#reg').innerHTML=S>=lv.flip?L('جاما موجبة · حركة مكبوحة','Positive gamma · dampened moves'):L('جاما سالبة · حركة متسارعة','Negative gamma · faster moves');
+ $('#sd').textContent=N.session().open?'live':'close '+N.lastSession();
  $('#clk').textContent='NY '+N.clock('America/New_York');
+ const op=N.session().open,se=$('#sess');se.classList.toggle('closed',!op); se.innerHTML=op?L('السوق مفتوح · تحديث كل ثانية','Market open · updates every second'):L('السوق مغلق · إغلاق جلسة ','Market closed · close of ')+`<span class="num">${N.lastSession()}</span>`;
  const K=[[L('الحركة المتوقعة اليوم','Expected move today'),'±'+f2(lv.em),`${f0(S-lv.em)} – ${f0(S+lv.em)}`,'mute'],[L('VIX','VIX'),f2(m.vix),sg(m.vix-m.vixPrev),m.vix<m.vixPrev?'up':'dn'],
   [L('صافي الجاما','Net gamma'),(lv.net>=0?'+':'−')+'$'+Math.abs(lv.net/1e9).toFixed(2)+'bn',L('لكل حركة 1%','per 1% move'),'mute'],[L('نقطة الانقلاب','Gamma flip'),f0(lv.flip),sg(S-lv.flip)+' pts',S>=lv.flip?'up':'dn'],
   [L('جدار الكول','Call wall'),f0(lv.call),sg(lv.call-S)+' pts','up'],[L('جدار البوت','Put wall'),f0(lv.put),sg(lv.put-S)+' pts','dn']];

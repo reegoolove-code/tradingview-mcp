@@ -52,14 +52,17 @@ async def run(market: Market, unds: tuple, macro_syms: tuple, **_):
     while True:
         await asyncio.sleep(1)
         now = ny_now()
+        is_open = now.weekday() < 5 and 0 <= minute_index(now) < 390
+        if not is_open:
+            market.record_history()
+            continue                          # market closed: everything holds at the last close
         for st in market.u.values():
             vol = VOL[st.sym]
             p = st.last() + random.gauss(0, vol * 0.5)
-            if 0 <= minute_index(now) < 390:
+            if is_open:
                 st.on_price(p, now, vol=random.uniform(50, 150))
-            elif st.bars:
-                st.bars[-1].c = p
-                st.updated = time.time()
+            else:
+                continue                      # market closed: hold the last close, no trades
             if random.random() < 0.35:
                 st.trades.appendleft(_trade(st, p))
         for m in market.macro.values():

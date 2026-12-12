@@ -54,7 +54,7 @@ MKT.levels=m=>{const S=MKT.last(m),bs=MKT.byStrike(m,S);const cw=bs.reduce((a,b)
  return {S,call:cw.K,put:pw.K,flip:pr.flip??S,net,vw,vwap:vw[vw.length-1],rows,poc:poc[0],vah:rows[hi][0],val:rows[lo][0],em,
   hi:Math.max(...m.bars.map(b=>b.h)),lo:Math.min(...m.bars.map(b=>b.l))}};
 /* one live tick: called about once a second by pages */
-MKT.tick=m=>{if(m.live)return;const b=m.bars[m.bars.length-1];if(!N.session().open&&Math.random()<0.6)return;const C=m.C;
+MKT.tick=m=>{if(m.live)return;const b=m.bars[m.bars.length-1];if(!N.session().open)return;const C=m.C;
  if(Math.random()<1/45&&m.bars.length<390){m.bars.push({t:b.t+1,o:b.c,h:b.c,l:b.c,c:b.c,v:300})}
  const cur=m.bars[m.bars.length-1];cur.c+=gauss(Math.random)*C.vol*0.5;cur.h=Math.max(cur.h,cur.c);cur.l=Math.min(cur.l,cur.c);cur.v+=60+Math.random()*120;
  m.vix=Math.max(9,m.vix+gauss(Math.random)*0.015);m.macro.forEach(q=>q.v*=1+gauss(Math.random)*0.00012);m.macro[0].v=m.vix};
@@ -87,6 +87,6 @@ MKT.ready=(async()=>{
   if(MKT.liveSyms.length){MKT.live=true;document.documentElement.classList.add('live');
    const m=cache[MKT.liveSyms[0]];if(m.delayed){const b=document.createElement('div');b.className='delaybar';b.innerHTML=N.L(`عرض متأخر ${m.delayMin} دقيقة. اشترك للبيانات اللحظية.`,`Delayed ${m.delayMin} minutes. Subscribe for real-time data.`);document.getElementById('hdr')?.after(b)}}
  }catch(e){}
-})();
+})().then(()=>{if(MKT.live)return;const b=document.createElement('div');b.className='demobar';b.innerHTML=N.L('عرض تجريبي: الأسعار مُحاكاة وليست بيانات سوق حقيقية.','Demo preview: prices are simulated, not real market data.')+(N.session().open?'':' '+N.L('السوق مغلق، والأرقام مجمّدة عند إغلاق آخر جلسة.','The market is closed; numbers are frozen at the last session close.'));document.getElementById('hdr')?.after(b)});
 MKT.ttime=t=>{const hh=9+Math.floor((30+t)/60),mm=(30+t)%60;return `${hh}:${String(mm).padStart(2,'0')}`};
 })();

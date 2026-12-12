@@ -32,6 +32,8 @@ N.session=(d=new Date())=>{const p=N.nyParts(d),hol=N.HOLIDAYS.find(x=>x[0]===p.
  const weekend=p.wd==='Sat'||p.wd==='Sun';const full=hol&&!hol[1];
  const open=!weekend&&!full&&mins>=570&&mins<close;return {open,mins,close,hol,weekend,p}};
 N.nyInstant=(date,hm)=>{const [h,mi]=hm.split(':').map(Number);let t=Date.UTC(+date.slice(0,4),+date.slice(5,7)-1,+date.slice(8,10),h+5,mi);for(let k=0;k<2;k++){const p=N.nyParts(new Date(t));const diff=(p.h*60+p.m)-(h*60+mi)+(p.date!==date?(p.date>date?1440:-1440):0);t-=diff*60000}return new Date(t)};
+N.lastSession=()=>{const s=N.session();let d=new Date(s.p.date+'T12:00:00Z');if(s.open||(!s.weekend&&!(s.hol&&!s.hol[1])&&s.mins>=570))return s.p.date;
+ for(let i=0;i<10;i++){d.setUTCDate(d.getUTCDate()-1);const k=d.toISOString().slice(0,10),wd=d.getUTCDay(),h=N.HOLIDAYS.find(x=>x[0]===k);if(wd&&wd<6&&!(h&&!h[1]))return k}return s.p.date};
 N.clock=(tz,d=new Date())=>d.toLocaleTimeString('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit'});
 
 /* nav */

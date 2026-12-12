@@ -119,7 +119,7 @@ function levels(lv){const S=lv.S;const r=[[lv.call,L('جدار الكول','Call
   o+=`<tr><td><i class="chip" style="background:${c}"></i>${n}</td><td class="n">${f2(v)}</td><td class="n ${v-S>=0?'up':'dn'}">${sg(v-S)}</td></tr>`});if(!done)o+=`<tr style="background:var(--s3)"><td><b>${L('السعر','Last')}</b></td><td class="n"><b>${f2(S)}</b></td><td class="n">—</td></tr>`;$('#lvt').innerHTML=o}
 
 const money=v=>v>=1e6?'$'+(v/1e6).toFixed(2)+'M':'$'+Math.round(v/1e3)+'K';
-function seed(){if(m.live){trades=m.trades.slice();return}const now=Date.now();for(let i=40;i>0;i--){const t=MKT.trade(m,new Date(now-i*37000));if(t.notional>=250000)trades.unshift(t)}trades.reverse();trades.sort((a,b)=>b.time-a.time)}
+function seed(){if(m.live){trades=m.trades.slice();return}const now=N.session().open?Date.now():+N.nyInstant(N.lastSession(),'16:00')-60000;for(let i=40;i>0;i--){const t=MKT.trade(m,new Date(now-i*37000));if(t.notional>=250000)trades.unshift(t)}trades.reverse();trades.sort((a,b)=>b.time-a.time)}
 function flowT(fresh){const min=+$('#minn').value;const rows=trades.filter(t=>t.notional>=min&&(filt==='all'||(filt==='bull')===t.bull)).slice(0,60);
  $('#flowt').innerHTML=rows.length?rows.map((t,i)=>`<tr class="${fresh&&i===0&&t===trades[0]?'new':''}"><td class="num">${t.time.toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit',second:'2-digit'})}</td>
  <td class="ltr"><b>${esc(m.sym)} ${f0(t.K)}${t.call?'C':'P'}</b> <span class="mute small">${t.exp}</span></td><td class="n">${f0(t.size)}</td><td class="n">${f2(t.prem)}</td><td class="n"><b>${money(t.notional)}</b></td>
@@ -132,8 +132,8 @@ function all(){const lv=MKT.levels(m);kpis(lv);read(lv);levels(lv);flowT();CH.st
 addEventListener('hashchange',fromHash);fromHash();
 if(location.hash==='#flow')$('#flow').scrollIntoView();
 let n=0;setInterval(()=>{MKT.tick(m);const lv=MKT.levels(m);let fresh=false;
- if(m.live){fresh=!!m.trades[0]&&(!trades[0]||+m.trades[0].time!==+trades[0].time);trades=m.trades.slice()}else if(Math.random()<0.35){const t=MKT.trade(m);if(t.notional>=250000){trades.unshift(t);trades.length=Math.min(trades.length,200);fresh=true}}
- kpis(lv);levels(lv);if(fresh)flowT(true);$('#clk').textContent='NY '+N.clock('America/New_York');chart();
+ if(m.live){fresh=!!m.trades[0]&&(!trades[0]||+m.trades[0].time!==+trades[0].time);trades=m.trades.slice()}else if(N.session().open&&Math.random()<0.35){const t=MKT.trade(m);if(t.notional>=250000){trades.unshift(t);trades.length=Math.min(trades.length,200);fresh=true}}
+ kpis(lv);levels(lv);if(fresh)flowT(true);$('#clk').textContent=(N.session().open?'':(N.lang()==='ar'?'مغلق · إغلاق ':'Closed · close of ')+N.lastSession()+' · ')+'NY '+N.clock('America/New_York');chart();
  if(++n%5===0){read(lv);CH.strikes($('#strk'),m,lv.S);macro();document.getElementById('tape').innerHTML=MKT.tapeHTML(m)}},1000);
 });
 </script>
