@@ -59,7 +59,7 @@ if(hdr){hdr.innerHTML=`<div class="wrap nav">${brand}
  tick();setInterval(tick,1000);
  if(/^https?:$/.test(location.protocol))fetch('api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>{if(!d||!d.user)return;N.user=d.user;
   hdr.querySelectorAll('.hact a.btn').forEach(a=>a.remove());const w=document.createElement('span');w.className='hdr-user';
-  w.innerHTML=`<span>${N.esc(d.user.name)} · ${N.esc(d.user.plan)}${d.user.admin?' · admin':''}</span><button class="ib" id="logout">${N.L('خروج','Sign out')}</button>`;
+  w.innerHTML=`<span class="hu-name">${N.esc(d.user.name)} · ${N.esc(d.user.plan)}${d.user.admin?' · admin':''}</span>${d.user.admin?`<a class="ib hu-src" href="account.html#source" title="Market data source">${N.L('المصدر','Source')}</a>`:''}<button class="ib" id="logout">${N.L('خروج','Sign out')}</button>`;
   hdr.querySelector('.hact').insertBefore(w,document.getElementById('menu'));
   document.getElementById('logout').onclick=()=>fetch('api/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'}).then(()=>location.href='account.html')}).catch(()=>{});
 }

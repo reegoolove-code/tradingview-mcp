@@ -210,6 +210,10 @@ async def run(market: Market, unds, macro_syms, host, port, client_id, strike_ra
             await feed.setup()
             market.connected, market.status = True, "live (Interactive Brokers)"
             await feed.loop()
+        except asyncio.CancelledError:          # source switched off: free the IB client id
+            market.connected = False
+            feed.ib.disconnect()
+            raise
         except Exception as e:
             log.exception("IB feed error")
             market.status = f"IB error: {e}"

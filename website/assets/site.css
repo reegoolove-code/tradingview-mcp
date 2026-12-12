@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 :root{color-scheme:dark;
 --bg:#0b0f14;--s1:#111720;--s2:#18202b;--s3:#1f2937;--line:#263244;--ink:#e9edf2;--mute:#9aa7b8;--dim:#6f7d90;
 --up:#4da3ff;--dn:#ff5a63;--gold:#e0b341;--vw:#c77dff;--pri:#2f7fd8;--ok:#3ccf91}
@@ -113,3 +114,5 @@ html.live .demo,html.live .simnote{display:none!important}
 .demobar{background:#3a1d24;color:#ffd7da;text-align:center;font-size:14px;padding:7px 12px;border-bottom:1px solid rgba(255,90,99,.4)}
 .delaybar{background:rgba(224,179,65,.12);color:var(--gold);text-align:center;font-size:14px;padding:6px 12px;border-bottom:1px solid rgba(224,179,65,.3)}
 .hdr-user{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);white-space:nowrap}
+.hdr-user>*{flex-shrink:0}.hu-src{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink);font-size:14px}
+@media(max-width:1180px){.hu-name{display:none}}

@@ -15,7 +15,19 @@ class DB:
             id INTEGER PRIMARY KEY, email TEXT UNIQUE NOT NULL, name TEXT NOT NULL, phone TEXT,
             pw_hash TEXT NOT NULL, plan TEXT NOT NULL DEFAULT 'free', is_admin INTEGER NOT NULL DEFAULT 0,
             created_at INTEGER NOT NULL)""")
+        self.cx.execute("CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         self.cx.commit()
+
+    def get_setting(self, key, default=None):
+        with self.lock:
+            r = self.cx.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+            return r["value"] if r else default
+
+    def set_setting(self, key, value):
+        with self.lock:
+            self.cx.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                            (key, str(value)))
+            self.cx.commit()
 
     def create_user(self, email, name, phone, pw_hash, plan="free", is_admin=False):
         if plan not in PLANS:

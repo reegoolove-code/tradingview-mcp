@@ -124,3 +124,132 @@ def test_admin_security_view(client):
     assert "warnings" in d and "events" in d
     client.post("/api/logout")
     assert client.get("/api/admin/security").status_code in (302, 403)
+
+
+def test_implied_vol_round_trip_and_parity():
+    F, T = 6900.0, 2 / (365 * 24)
+    for K, call in ((6900, True), (6850, False), (6950, True)):
+        px = gex.bs_price(F, K, T, 0.18, call)
+        assert abs(gex.implied_vol(px, F, K, T, call) - 0.18) < 1e-4
+    assert gex.implied_vol(0.0, F, 6900, T, True) is None
+    quotes = [(K, gex.bs_price(F, K, T, .2, True), gex.bs_price(F, K, T, .2, False)) for K in range(6850, 6951, 5)]
+    assert abs(gex.parity_spot(quotes) - F) < 1e-6
+
+
+class FakeWebull:
+    """Stands in for the Webull SDK: an SPXW chain priced at 6900 with open interest."""
+    def __init__(self, with_oi=True):
+        self.F, self.with_oi, self.T = 6900.0, with_oi, 5 / (365 * 24)
+
+    def contracts(self, und, root, expiry, lo, hi):
+        return {"data": [{"symbol": f"SPXW{K}{r}", "strike_price": str(K), "option_type": "CALL" if r == "C" else "PUT"}
+                         for K in range(int(lo) // 5 * 5, int(hi), 5) for r in "CP"]}["data"]
+
+    def option_snapshots(self, symbols):
+        out = []
+        for s in symbols:
+            K, call = float(s[4:-1]), s.endswith("C")
+            px = gex.bs_price(self.F, K, self.T, 0.16, call)
+            q = {"symbol": s, "bid": str(round(px * 0.99, 4)), "ask": str(round(px * 1.01, 4)), "price": px, "volume": "10"}
+            if self.with_oi:
+                q["open_interest"] = str(1000 + (30000 if call and K == 6950 else 0) + (30000 if not call and K == 6850 else 0))
+            out.append(q)
+        return out
+
+    def stock_snapshot(self, sym):
+        return {"symbol": sym, "price": "690.0", "pre_close": "688.0", "volume": "1000"}
+
+    def stock_bars(self, sym, count=390):
+        return []
+
+
+def _webull_feed(api):
+    import asyncio
+    from server.config import KNOWN
+    from server.feeds import webull
+    from server.state import Market
+    mk = Market()
+    feed = webull.Feed(mk, api, (KNOWN["SPX"],), 1.5, "SPY", 250000)
+    async def go():
+        await feed.setup_underlying(KNOWN["SPX"])
+        await feed.update()
+    asyncio.run(go())
+    return mk, feed
+
+
+def test_webull_feed_builds_chain_from_parity_and_iv(monkeypatch):
+    from server import state
+    from datetime import datetime
+    monkeypatch.setattr(state, "ny_now", lambda: datetime(2026, 12, 14, 11, 0, tzinfo=state.NY))
+    import server.feeds.webull as wb
+    monkeypatch.setattr(wb, "ny_now", lambda: datetime(2026, 12, 14, 11, 0, tzinfo=state.NY))
+    mk, feed = _webull_feed(FakeWebull())
+    st = mk.u["SPX"]
+    assert abs(st.last() - 6900) < 0.5                       # index priced by put-call parity
+    assert len(feed.und["SPX"]["opts"]) <= wb.MAX_CONTRACTS
+    row = st.chain[6950.0]
+    assert row["c"] == 31000 and abs(row["ivc"] - 0.16) < 0.01      # OI from Webull, IV solved from the mid
+    lv = gex.levels(list(st.chain.values()), st.last(), 5 / (365 * 24), 50)
+    assert lv["call_wall"] == 6950 and lv["put_wall"] == 6850
+    assert not feed.oi_missing
+
+
+def test_webull_feed_flags_missing_open_interest(monkeypatch):
+    from server import state
+    from datetime import datetime
+    import server.feeds.webull as wb
+    monkeypatch.setattr(wb, "ny_now", lambda: datetime(2026, 12, 14, 11, 0, tzinfo=state.NY))
+    mk, feed = _webull_feed(FakeWebull(with_oi=False))
+    assert feed.oi_missing and "open interest not supplied" in mk.status
+
+
+def test_admin_switches_data_source(client):
+    assert client.get("/api/admin/source").status_code == 403
+    client.post("/api/login", json={"email": "owner@example.com", "password": "Owner-pass1"})
+    v = client.get("/api/admin/source").json()
+    assert {o["id"] for o in v["options"]} == {"ibkr", "webull", "sim"}
+    assert next(o for o in v["options"] if o["id"] == "webull")["configured"] is False
+    assert client.post("/api/admin/source", json={"source": "webull"}).status_code == 409
+    assert client.post("/api/admin/source", json={"source": "nope"}).status_code == 400
+    assert client.post("/api/admin/source", json={"source": "sim"}).json()["current"] == "sim"
+    assert db.get_setting("data_source") == "sim"
+    assert client.get("/api/status").json()["source"] == "Demo (simulated)"
+
+
+def test_webull_worker_lines_round_trip(monkeypatch):
+    from datetime import datetime
+    from server import state
+    import server.feeds.webull as wb
+    monkeypatch.setattr(wb, "ny_now", lambda: datetime(2026, 12, 14, 11, 0, tzinfo=state.NY))
+    mk, _ = _webull_feed(FakeWebull())
+    mk.connected, mk.status = True, "live (Webull)"
+    other = state.Market()
+    wb.apply(other, wb.encode(mk))
+    a, b = mk.snapshot("SPX"), other.snapshot("SPX")
+    assert other.connected and other.status == "live (Webull)"
+    assert a["oi"] == b["oi"] and a["bars"] == b["bars"] and a["expiry"] == b["expiry"]
+
+
+def test_webull_worker_process_reports_errors_through_the_pipe():
+    """Starts the real worker with this Python (no Webull SDK installed here): the server
+    side must receive the worker's error status over the pipe and stay up."""
+    import asyncio
+    import sys
+    from server.config import KNOWN
+    from server.feeds import webull as wb
+    from server.state import Market
+    mk = Market()
+
+    async def go():
+        t = asyncio.create_task(wb.run(mk, (KNOWN["SPX"],), "key", "secret", python=sys.executable))
+        for _ in range(100):
+            await asyncio.sleep(0.1)
+            if "Webull error" in mk.status:
+                break
+        t.cancel()
+        try:
+            await t
+        except asyncio.CancelledError:
+            pass
+    asyncio.run(go())
+    assert "Webull error" in mk.status and not mk.connected

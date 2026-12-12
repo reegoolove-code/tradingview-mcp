@@ -29,10 +29,17 @@ KNOWN = {
 
 @dataclass(frozen=True)
 class Settings:
-    data_mode: str = field(default_factory=lambda: os.getenv("DATA_MODE", "sim"))  # sim | ibkr
+    data_mode: str = field(default_factory=lambda: os.getenv("DATA_MODE", "sim").strip().lower())  # sim | ibkr | webull
     ib_host: str = field(default_factory=lambda: os.getenv("IB_HOST", "127.0.0.1"))
     ib_port: int = field(default_factory=lambda: int(os.getenv("IB_PORT", "4001")))  # 4001 live gateway, 4002 paper
     ib_client_id: int = field(default_factory=lambda: int(os.getenv("IB_CLIENT_ID", "17")))
+    webull_app_key: str = field(default_factory=lambda: os.getenv("WEBULL_APP_KEY", ""))
+    webull_app_secret: str = field(default_factory=lambda: os.getenv("WEBULL_APP_SECRET", ""))
+    webull_region: str = field(default_factory=lambda: os.getenv("WEBULL_REGION", "us"))
+    webull_endpoint: str = field(default_factory=lambda: os.getenv("WEBULL_ENDPOINT", ""))
+    webull_token_dir: str = field(default_factory=lambda: os.getenv("WEBULL_TOKEN_DIR", str(Path(__file__).parent / ".webull")))
+    webull_python: str = field(default_factory=lambda: os.getenv("WEBULL_PYTHON", ""))
+    webull_poll_sec: float = field(default_factory=lambda: max(1.0, float(os.getenv("WEBULL_POLL_SEC", "2"))))
     underlyings: tuple = field(default_factory=lambda: tuple(
         KNOWN[s.strip().upper()] for s in os.getenv("UNDERLYINGS", "SPX").split(",") if s.strip()))
     strike_range_pct: float = field(default_factory=lambda: float(os.getenv("STRIKE_RANGE_PCT", "1.5")))
@@ -51,5 +58,7 @@ class Settings:
     db_path: str = field(default_factory=lambda: os.getenv("DB_PATH", str(Path(__file__).parent / "nabd.db")))
     site_dir: str = field(default_factory=lambda: os.getenv("SITE_DIR", str(Path(__file__).parent.parent / "website")))
 
+
+SOURCES = {"ibkr": "Interactive Brokers", "webull": "Webull", "sim": "Demo (simulated)"}
 
 settings = Settings()

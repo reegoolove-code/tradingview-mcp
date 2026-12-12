@@ -3,3 +3,6 @@ server/.env
 .env
 __pycache__/
 server/security.log
+server/.venv-webull/
+server/.webull/
+conf/token.txt

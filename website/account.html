@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Account · Nabd SPX</title>
-<meta name="claude:search" content="Nabd SPX sign-in and create-account page: a dark two-tab form in Arabic and English with email, mobile number with Gulf and Arab country codes, a live password-rules checklist and strength bar, terms consent and a short list of what a free account includes. Demo form that does not submit anywhere.">
+<meta name="claude:search" content="Owner-only market data source switch (Interactive Brokers, Webull or demo). Nabd SPX sign-in and create-account page: a dark two-tab form in Arabic and English with email, mobile number with Gulf and Arab country codes, a live password-rules checklist and strength bar, terms consent and a short list of what a free account includes. Demo form that does not submit anywhere.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
@@ -23,6 +23,16 @@ form{display:grid;gap:14px;margin-top:18px}
 .perks li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;color:var(--mute)}
 .perks li::before{content:"✓";width:28px;height:28px;border-radius:50%;background:rgba(60,207,145,.14);color:var(--ok);display:grid;place-items:center;font-weight:700}
 .alt{font-size:14px;color:var(--mute);text-align:center}.alt button{background:none;border:0;color:var(--up);text-decoration:underline;min-height:32px}
+.src{grid-column:1/-1}.src h2{font-size:20px;margin:0 0 4px}
+.srcs{display:grid;gap:10px;margin-top:14px}
+.so{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;width:100%;background:var(--s2);border:1px solid var(--line);border-radius:10px;padding:14px;color:var(--ink);font:inherit}
+.so:hover:not(:disabled){border-color:var(--mute)}.so:disabled{opacity:.55;cursor:not-allowed}
+.so[aria-checked=true]{border-color:var(--pri);background:rgba(47,127,216,.12)}
+.so .dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--mute)}.so[aria-checked=true] .dot{border:5px solid var(--pri)}
+.so b{display:block}.so small{color:var(--mute);font-size:13px}
+.so .st{font-size:12px;padding:3px 8px;border-radius:20px;background:var(--s3);color:var(--mute);white-space:nowrap}
+.so .st.on{background:rgba(60,207,145,.14);color:var(--ok)}.so .st.no{background:rgba(255,90,99,.12);color:var(--dn)}
+.srcline{font-size:14px;color:var(--mute);margin-top:12px;min-height:1.4em}
 </style>
 </head>
 <body>
@@ -63,6 +73,12 @@ form{display:grid;gap:14px;margin-top:18px}
   </form>
   <div class="ok" id="ok" aria-live="polite"></div>
  </div>
+ <div class="card src" id="source" hidden>
+  <h2><span class="ar">مصدر بيانات السوق</span><span class="en">Market data source</span></h2>
+  <p class="small mute" style="margin:0"><span class="ar">للمالك فقط. اختر الحساب الذي يسحب منه الخادم بيانات الخيارات. مفاتيح الوسيط تبقى في ملف الإعدادات على الخادم ولا تُرسل إلى المتصفح.</span><span class="en">Owner only. Choose which broker account the server pulls options data from. Broker keys stay in the settings file on your server and are never sent to the browser.</span></p>
+  <div class="srcs" role="radiogroup" aria-label="Data source" id="srcs"></div>
+  <p class="srcline" id="srcline" aria-live="polite"></p>
+ </div>
 </div>
 </main>
 <footer id="ftr"></footer>
@@ -71,6 +87,26 @@ form{display:grid;gap:14px;margin-top:18px}
 MKT.ready.then(()=>{
 const $=s=>document.querySelector(s),{L}=N;
 const api=(u,b)=>fetch(u,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(async r=>[r.ok,await r.json().catch(()=>({}))]).catch(()=>[false,{}]);
+
+/* ---- data source (owner only) ---- */
+const SRC={ibkr:[L('إنترأكتيف بروكرز','Interactive Brokers'),L('عبر IB Gateway على الخادم. لحظي، مع العقود المفتوحة والتقلب الضمني.','Through IB Gateway on your server. Real time, with open interest and implied volatility.')],
+ webull:[L('ويبُل','Webull'),L('عبر Webull OpenAPI بمفتاح التطبيق. يُحدَّث كل ثانيتين، وسعر المؤشر محسوب من تكافؤ الكول والبوت.','Through the Webull OpenAPI with your app key. Updates every 2 seconds; the index price is worked out from put-call parity.')],
+ sim:[L('عرض تجريبي','Demo'),L('أسعار مُحاكاة للتجربة والعرض، بدون وسيط.','Simulated prices for testing and showing the site, no broker needed.')]};
+function drawSrc(v,demo){const box=$('#source');box.hidden=false;
+ $('#srcs').innerHTML=v.options.map(o=>{const on=o.id===v.current,st=on?(v.connected?['on',L('متصل','Connected')]:/error|missing|not configured|stopped/i.test(v.status||'')?['no',L('خطأ','Error')]:['',L('جارٍ الاتصال…','Connecting…')]):o.configured?['',L('جاهز','Ready')]:['no',L('غير مُعدّ','Not set up')];
+  return `<button type="button" class="so" role="radio" aria-checked="${on}" data-id="${o.id}" ${o.configured&&!demo?'':'disabled'}><span class="dot"></span><span><b>${SRC[o.id][0]}</b><small>${SRC[o.id][1]}</small></span><span class="st ${st[0]}">${st[1]}</span></button>`}).join('');
+ const miss=v.options.find(o=>o.id==='webull'&&!o.configured);
+ $('#srcline').innerHTML=demo?L('معاينة: هذا الاختيار يعمل عندما يُشغَّل الموقع على خادمك.','Preview: this switch works when the site runs on your server.')
+  :N.esc(v.status||'')+(miss?' · '+L('لتفعيل Webull أضف WEBULL_APP_KEY و WEBULL_APP_SECRET في server/.env ثم أعد تشغيل الخادم.','To enable Webull, add WEBULL_APP_KEY and WEBULL_APP_SECRET to server/.env and restart the server.'):'');
+ if(demo)return;
+ $$('#srcs .so').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-checked')==='true')return;$('#srcline').innerHTML=L('جارٍ التبديل…','Switching…');
+  api('api/admin/source',{source:b.dataset.id}).then(([ok,d])=>{if(!ok){$('#srcline').innerHTML=d.error==='not_configured'?L('هذا المصدر غير مُعدّ على الخادم.','This source is not set up on the server.'):L('تعذّر التبديل.','Could not switch.');return}watchSrc(30)})})}
+const $$=s=>[...document.querySelectorAll(s)];
+let srcTimer;function loadSrc(){return fetch('api/admin/source',{credentials:'same-origin',cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{if(v)drawSrc(v,false);return v}).catch(()=>null)}
+function watchSrc(n){clearTimeout(srcTimer);loadSrc().then(v=>{if(v&&!v.connected&&n>0)srcTimer=setTimeout(()=>watchSrc(n-1),2000)})}
+if(MKT.server)fetch('api/me',{credentials:'same-origin'}).then(r=>r.json()).then(d=>{if(d.user&&d.user.admin){watchSrc(5);if(location.hash==='#source')setTimeout(()=>$('#source').scrollIntoView(),300)}}).catch(()=>{});
+else drawSrc({current:'ibkr',connected:false,options:[{id:'ibkr',configured:true},{id:'webull',configured:true},{id:'sim',configured:true}]},true);
+document.addEventListener('langchange',()=>{if(MKT.server)loadSrc()});
 const tab=up=>{$('#fUp').hidden=!up;$('#fIn').hidden=up;$('#tUp').setAttribute('aria-pressed',up);$('#tIn').setAttribute('aria-pressed',!up);$('#ok').textContent='';
  $('#ttl').innerHTML=up?L('أنشئ حسابك المجاني','Create your free account'):L('أهلاً بعودتك','Welcome back')};
 $('#tIn').onclick=()=>{history.replaceState(null,'',' ');tab(false)};$('#tUp').onclick=()=>{location.hash='join'};

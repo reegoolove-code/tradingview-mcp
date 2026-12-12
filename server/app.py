@@ -16,7 +16,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from . import gex
 from .auth import EMAIL_RE, hash_password, password_ok, verify_password
-from .config import settings
+from .config import SOURCES, settings
 from .db import DB
 from .security import Shield
 from .state import market
@@ -29,25 +29,69 @@ PUBLIC_WHEN_PRIVATE = {"/account.html", "/api/status", "/api/login", "/api/logou
 LIVE_PLANS = {"pro", "elite"}
 
 
-async def _start_feed():
-    kw = dict(unds=settings.underlyings, macro_syms=settings.macro)
-    if settings.data_mode == "ibkr":
+def source_configured(src: str) -> bool:
+    if src == "webull":
+        return bool(settings.webull_app_key and settings.webull_app_secret)
+    return src in SOURCES
+
+
+async def _run_feed(src: str):
+    kw = dict(unds=settings.underlyings, macro_syms=settings.macro, strike_range_pct=settings.strike_range_pct,
+              volume_proxy=settings.volume_proxy, large_trade_min=settings.large_trade_min)
+    if src == "ibkr":
         from .feeds import ibkr
-        await ibkr.run(market, host=settings.ib_host, port=settings.ib_port, client_id=settings.ib_client_id,
-                       strike_range_pct=settings.strike_range_pct, volume_proxy=settings.volume_proxy,
-                       large_trade_min=settings.large_trade_min, **kw)
+        await ibkr.run(market, host=settings.ib_host, port=settings.ib_port, client_id=settings.ib_client_id, **kw)
+    elif src == "webull":
+        from .feeds import webull
+        await webull.run(market, app_key=settings.webull_app_key, app_secret=settings.webull_app_secret,
+                         region=settings.webull_region, endpoint=settings.webull_endpoint or None,
+                         token_dir=settings.webull_token_dir, poll=settings.webull_poll_sec,
+                         python=settings.webull_python or None, **kw)
     else:
         from .feeds import sim
         await sim.run(market, **kw)
 
 
+class Source:
+    """The one running market-data feed. The admin can switch it while the site runs;
+    the choice is saved so a restart keeps it (DATA_MODE is only the first default)."""
+
+    def __init__(self):
+        self.task: asyncio.Task | None = None
+        self.current = ""
+
+    def initial(self) -> str:
+        src = db.get_setting("data_source") or settings.data_mode
+        return src if src in SOURCES else "sim"
+
+    async def start(self, src: str):
+        await self.stop()
+        market.u.clear()
+        market.macro.clear()
+        market.connected, market.status = False, f"starting {SOURCES[src]}"
+        self.current = src
+        self.task = asyncio.create_task(_run_feed(src))
+
+    async def stop(self):
+        if self.task and not self.task.done():
+            self.task.cancel()
+            try:
+                await self.task
+            except (asyncio.CancelledError, Exception):
+                pass
+        self.task = None
+
+
+source = Source()
+
+
 @asynccontextmanager
 async def lifespan(_app):
-    task = asyncio.create_task(_start_feed())
-    log.info("data mode %s, private=%s, registration=%s", settings.data_mode, settings.site_private,
+    await source.start(source.initial())
+    log.info("data source %s, private=%s, registration=%s", source.current, settings.site_private,
              settings.registration_open)
     yield
-    task.cancel()
+    await source.stop()
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -185,7 +229,9 @@ async def status(request: Request):
     access = not settings.site_private or bool(user and user["is_admin"])
     if not access:
         return {"access": False}
-    return {"access": True, "connected": market.connected, "status": market.status, "mode": settings.data_mode,
+    admin = bool(user and user["is_admin"])
+    return {"access": True, "connected": market.connected, "status": market.status if admin else
+            ("live" if market.connected else "offline"), "mode": source.current, "source": SOURCES.get(source.current),
             "symbols": list(market.u), "updated": {s: u.updated for s, u in market.u.items()}}
 
 
@@ -253,9 +299,35 @@ async def security_view(request: Request):
             "banned": {ip: int(t - now) for ip, t in (sh.banned.items() if sh else []) if t > now}}
 
 
+@app.get("/api/admin/source")
+async def source_view(request: Request):
+    u = current_user(request)
+    if not (u and u["is_admin"]):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    return {"current": source.current, "connected": market.connected, "status": market.status,
+            "options": [{"id": k, "label": v, "configured": source_configured(k)} for k, v in SOURCES.items()]}
+
+
+@app.post("/api/admin/source")
+async def source_switch(request: Request):
+    u = current_user(request)
+    if not (u and u["is_admin"]):
+        return JSONResponse({"error": "forbidden"}, status_code=403)
+    d = await request.json()
+    src = str(d.get("source", "")).lower()
+    if src not in SOURCES:
+        return JSONResponse({"error": "unknown_source"}, status_code=400)
+    if not source_configured(src):
+        return JSONResponse({"error": "not_configured"}, status_code=409)
+    db.set_setting("data_source", src)
+    await source.start(src)
+    log.info("data source switched to %s by %s", src, u["email"])
+    return {"ok": True, "current": src}
+
+
 @app.get("/healthz")
 async def healthz():
-    return {"ok": True, "feed": market.status}
+    return {"ok": True, "feed": "live" if market.connected else "offline"}
 
 
 # ---------- website ----------

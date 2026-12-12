@@ -46,3 +46,45 @@ def levels(chain, S, T, big):
     pw = min(bs, key=lambda r: r["p"])
     return {"spot": S, "call_wall": cw["K"], "put_wall": pw["K"], "net_gex": sum(r["net"] for r in bs),
             "flip": flip(chain, S, T, big * 4)}
+
+
+def _ncdf(x: float) -> float:
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
+
+
+def bs_price(F: float, K: float, T: float, iv: float, call: bool) -> float:
+    """Undiscounted Black-76 price on the forward (rates are negligible for same-day options)."""
+    if T <= 0 or iv <= 0:
+        return max(0.0, F - K) if call else max(0.0, K - F)
+    st = iv * math.sqrt(T)
+    d1 = (math.log(F / K) + 0.5 * st * st) / st
+    d2 = d1 - st
+    return F * _ncdf(d1) - K * _ncdf(d2) if call else K * _ncdf(-d2) - F * _ncdf(-d1)
+
+
+def implied_vol(price: float, F: float, K: float, T: float, call: bool, lo=0.01, hi=5.0) -> float | None:
+    """Implied volatility by bisection; None when the price is below intrinsic or above the 500% bound."""
+    if not price or price <= 0 or F <= 0 or K <= 0 or T <= 0:
+        return None
+    intrinsic = max(0.0, F - K) if call else max(0.0, K - F)
+    if price <= intrinsic + 1e-9 or price >= bs_price(F, K, T, hi, call):
+        return None
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        if bs_price(F, K, T, mid, call) > price:
+            hi = mid
+        else:
+            lo = mid
+        if hi - lo < 1e-6:
+            break
+    return (lo + hi) / 2
+
+
+def parity_spot(quotes) -> float | None:
+    """Underlying price implied by put-call parity, F = K + C - P, from the strikes nearest the money.
+    quotes: iterable of (K, call_mid, put_mid). Uses the median of the 3 pairs with the smallest |C - P|."""
+    pairs = sorted(((abs(c - p), K + c - p) for K, c, p in quotes if c and p and c > 0 and p > 0))[:3]
+    if not pairs:
+        return None
+    vals = sorted(v for _, v in pairs)
+    return vals[len(vals) // 2]

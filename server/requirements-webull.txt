@@ -1,0 +1,4 @@
+# Webull worker environment ONLY (server/.venv-webull). Do not install into the main server venv:
+# the Webull SDK pins protobuf<6, which clashes with ib_async. Use Python 3.14 for this venv:
+# on 3.12/3.13 the SDK forces cryptography 42.x, which has known vulnerabilities.
+webull-openapi-python-sdk==3.1.2
